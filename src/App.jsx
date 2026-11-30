@@ -50,8 +50,8 @@ export function AppFrame({ api, children }) {
   );
 }
 
-// The router lives under the app's base path (import.meta.env.BASE_URL): "/beyondcy.co-dash/"
-// on github.io, "/" locally and on the domain. In-app links use router paths; never hard-code it.
+// The router lives under the app's base path (import.meta.env.BASE_URL): "/" online and with
+// npm run dev, a sub-folder in the local preview of all three sites. In-app links use router paths; never hard-code it.
 export default function App() {
   return (
     <AppFrame api={supabaseApi}>

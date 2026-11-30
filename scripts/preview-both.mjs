@@ -1,8 +1,9 @@
-// Local preview of the three Beyondcy sites on ONE address, as on github.io:
+// Local preview of the three Beyondcy sites on ONE address, each in its own folder:
 //   http://localhost:5173/beyondcy.co/          (the portfolio, with the one login page: /login/)
 //   http://localhost:5173/beyondcy.co-track/    (the tracker)
 //   http://localhost:5173/beyondcy.co-dash/     (the dashboard)
-// Same address = the browser shares the sign-in between them, exactly like the live sites.
+// Same address = the three share the sign-in cookie, as beyondcy.co, track.beyondcy.co and
+// dash.beyondcy.co share it online (the cookie on ".beyondcy.co", see src/lib/supabase.js).
 // Port 5173 is the one Supabase allows for password-reset links (http://localhost:5173/**).
 //
 //   npm run preview:both                build all three (with their .env.local), then serve

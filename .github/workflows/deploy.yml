@@ -1,6 +1,6 @@
 # Deploys the Beyond 360° Dashboard to GitHub Pages on every push to main.
-#   Now:   https://beyondcy888.github.io/beyondcy.co-dash/
-#   Later: https://dash.beyondcy.co (11_CONNECT_DOMAIN.md deletes the VITE_BASE_PATH line below)
+#   https://dash.beyondcy.co (the app sits at the root: no VITE_BASE_PATH here). The domain is saved in
+#   Settings → Pages → Custom domain (a deploy through Actions needs no CNAME file).
 # Needs: Settings → Pages → Source = GitHub Actions, and the repo secrets
 # VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY (Settings → Secrets and variables → Actions),
 # the same values as the tracker's.
@@ -45,7 +45,6 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_BASE_PATH: /beyondcy.co-dash/   # remove when the domain is connected (file 11)
       - run: cp dist/index.html dist/404.html   # SPA deep links on GitHub Pages
 
       - name: Check the build has no secrets or dev mock
