@@ -15,6 +15,10 @@ export const BRANDS = [
   ['corvel', 'Corvel'],
   ['kedai_makmoer_88', 'Kedai Makmoer 88'],
   ['lahap', 'Lahap'],
+  // update v7: three new brands
+  ['arki', 'ARKI'],
+  ['athero', 'Athero'],
+  ['everue', 'Everue'],
 ];
 
 export const PEOPLE = [
@@ -36,6 +40,9 @@ const PIC_OF = {
   corvel: ['u-arum'],
   kedai_makmoer_88: ['u-excel'],
   lahap: ['u-excel'],
+  arki: ['u-zaki'],
+  athero: ['u-zaki'],
+  everue: ['u-zaki'],
 };
 
 const TITLES = [
@@ -102,6 +109,7 @@ function monthItems(month, today) {
 const TARGETS = {
   behomy: [18, 12], behomy_group: [6, 6], homy8: [10, 6], beefix: [8, 6], purnava: [6, 4],
   hoteru: [6, 4], corvel: [6, 4], kedai_makmoer_88: [8, 4], lahap: [6, 4],
+  arki: [4, 4], athero: [4, 2], everue: [3, 3],
 };
 
 export function createMockData() {

@@ -1,6 +1,6 @@
-// The nine brands for the calendar's brand filter, in the owner's order (BRAND_ORDER in
+// The brands for the calendar's brand filter, in the owner's order (BRAND_ORDER in
 // brandStyle.js, copied from the tracker). Names come from the data when it has them; this list
-// is the fallback, so the filter always shows all nine. Short names as on the tracker's chips.
+// is the fallback, so the filter always shows all twelve (ARKI, Athero and Everue since update v7). Short names as on the tracker's chips.
 import { BRAND_ORDER } from './brandStyle.js';
 
 const NAMES = {
@@ -13,6 +13,9 @@ const NAMES = {
   corvel: 'Corvel',
   kedai_makmoer_88: 'Kedai Makmoer 88',
   lahap: 'Lahap',
+  arki: 'ARKI',
+  athero: 'Athero',
+  everue: 'Everue',
 };
 
 // the tracker's brandShort() (lib/fields.js)
