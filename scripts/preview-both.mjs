@@ -10,8 +10,9 @@
 //   npm run preview:both -- --no-build  serve the last builds
 //   npm run preview:both -- --skip=site build only the tracker and the dashboard (site | track | dash)
 //
-// Expects the other two repos next to this one (..\beyondcy.co-track and ..\beyondcy.co). Stop
-// `npm run dev` in the tracker first (it also uses 5173).
+// Expects the other two repos next to this one (..\track.beyondcy.co and ..\beyondcy.co; the
+// URL folders below keep the old repo names). Stop `npm run dev` in the tracker first (it also
+// uses 5173).
 import { spawnSync } from 'node:child_process';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -20,7 +21,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DASH = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const TRACK = resolve(DASH, '..', 'beyondcy.co-track');
+const TRACK = resolve(DASH, '..', 'track.beyondcy.co');
 const SITE = resolve(DASH, '..', 'beyondcy.co');
 const PORT = 5173;
 // the longest base first: "/beyondcy.co/" must not catch "/beyondcy.co-track/…"

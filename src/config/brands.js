@@ -1,6 +1,6 @@
 // The brands for the calendar's brand filter, in the owner's order (BRAND_ORDER in
 // brandStyle.js, copied from the tracker). Names come from the data when it has them; this list
-// is the fallback, so the filter always shows all twelve (ARKI, Athero and Everue since update v7). Short names as on the tracker's chips.
+// is the fallback, so the filter always shows all thirteen (ARKI, Athero and Everue since update v7, Beyondcy since v9). Short names as on the tracker's chips.
 import { BRAND_ORDER } from './brandStyle.js';
 
 const NAMES = {
@@ -16,6 +16,7 @@ const NAMES = {
   arki: 'ARKI',
   athero: 'Athero',
   everue: 'Everue',
+  beyondcy: 'Beyondcy',
 };
 
 // the tracker's brandShort() (lib/fields.js)

@@ -19,6 +19,8 @@ export const BRANDS = [
   ['arki', 'ARKI'],
   ['athero', 'Athero'],
   ['everue', 'Everue'],
+  // update v9: Beyondcy's own Instagram
+  ['beyondcy', 'Beyondcy'],
 ];
 
 export const PEOPLE = [
@@ -43,6 +45,7 @@ const PIC_OF = {
   arki: ['u-zaki'],
   athero: ['u-zaki'],
   everue: ['u-zaki'],
+  beyondcy: ['u-arum'],
 };
 
 const TITLES = [
@@ -109,7 +112,7 @@ function monthItems(month, today) {
 const TARGETS = {
   behomy: [18, 12], behomy_group: [6, 6], homy8: [10, 6], beefix: [8, 6], purnava: [6, 4],
   hoteru: [6, 4], corvel: [6, 4], kedai_makmoer_88: [8, 4], lahap: [6, 4],
-  arki: [4, 4], athero: [4, 2], everue: [3, 3],
+  arki: [4, 4], athero: [4, 2], everue: [3, 3], beyondcy: [4, 4],
 };
 
 export function createMockData() {
