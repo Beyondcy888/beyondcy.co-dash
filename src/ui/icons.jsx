@@ -107,3 +107,21 @@ export function TypeIcon({ type, size = 11 }) {
   }
   return null;
 }
+
+export function IconSearch({ size = 16 }) {
+  return (
+    <svg width={size} height={size} strokeWidth="1.8" {...base}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.5-3.5" />
+    </svg>
+  );
+}
+
+/** The direction a table is sorted in */
+export function IconSort({ desc, size = 12 }) {
+  return (
+    <svg width={size} height={size} strokeWidth="2.4" {...base}>
+      <path d={desc ? 'M12 5v14M6 13l6 6 6-6' : 'M12 19V5M6 11l6-6 6 6'} />
+    </svg>
+  );
+}

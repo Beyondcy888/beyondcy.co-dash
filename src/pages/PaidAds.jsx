@@ -1,103 +1,70 @@
-// 5 · Paid Ads: exactly as the mock (design-reference/PaidAds.dc.html), with its numbers and text.
-// No real data yet; nothing on the page says so (owner's decision).
-import { Footer } from '../layout/Shell.jsx';
-import { PeriodBar } from '../layout/PeriodBar.jsx';
-import { AdsResultDropdown } from '../ui/Dropdown.jsx';
+// 5 · Paid Ads: the layout of the mock (design-reference/PaidAds.dc.html) with real numbers since update v10
+// (file 04 §5): dash_ads() of the chosen account and period. The "Ads result" choice is shared with the Overview.
+import { useMemo, useState } from 'react';
+import { useAccounts } from '../accounts/AccountContext.js';
+import { FilterSelect } from '../calendar/Controls.jsx';
+import { useDashData } from '../data/useDashData.js';
+import { DashPage, Empty, Panel } from '../layout/DashPage.jsx';
+import { columns, count, numParts, shortRange } from '../lib/labels.js';
+import { change, dayLabel, moneyParts, showMoney, showNum, showPct, towards } from '../lib/period.js';
+import { costAgainst, rates, ratio, resultsTitle, resultText, resultWords, targetFor } from '../lib/results.js';
+import { AdsResultDropdown, useAdsResult } from '../ui/Dropdown.jsx';
+import { SortHead } from '../ui/SortHead.jsx';
 
-const KPIS = [
-  { label: 'Media spend', value: 'Rp30,2', unit: 'Mio', delta: '↑ 12,4%', kind: 'neutral' },
-  { label: 'Impressions', value: '1,84', unit: 'Mio', delta: '↑ 9,8%', kind: 'good' },
-  { label: 'Clicks', value: '21.350', unit: '', delta: '↑ 15,1%', kind: 'good' },
-  { label: 'CTR', value: '1,16%', unit: '', delta: '↑ 0,05 pt', kind: 'good' },
-  { label: 'Results: leads', value: '13.420', unit: '', delta: '↑ 18,2%', kind: 'good' },
-  { label: 'Cost per lead', value: 'Rp2.250', unit: '', delta: '↓ 6,3%', kind: 'good' },
-];
+const PARTS = ['ads'];
+export const ADS_NAME = { meta: 'Meta Ads', tiktok: 'TikTok Ads' };
+export const STATUS_NAME = { active: 'Active', paused: 'Paused', ended: 'Ended', other: 'Other' };
 
-const PLAT_COLS = [
-  ['Platform', 'left'],
-  ['Spend', 'right'],
-  ['Impressions', 'right'],
-  ['Clicks', 'right'],
-  ['CTR', 'right'],
-  ['Leads', 'right'],
-  ['Cost / lead', 'right'],
-];
+// ------------------------------------------------------------------ Paid Ads Performance
+/** The six squares: { label, value, unit, exact, delta } */
+export function adsSquares({ now, prev }, type) {
+  const words = resultWords(type);
+  const [a, b] = [now.total, prev.total];
+  const [ads, adsBefore] = [a.results[type], b.results[type]];
+  const counted = (label, value, before) => ({ label, ...numParts(value), exact: showNum(value), delta: change(value, before) });
+  const money = (label, value, before, goodWhen) => ({ label, ...moneyParts(value), exact: `Rp${showNum(value)}`, delta: change(value, before, goodWhen) });
+  return [
+    money('Media spend', a.spend, b.spend, 'none'),
+    counted('Impressions', a.impressions, b.impressions),
+    counted('Clicks', a.clicks, b.clicks),
+    { label: 'CTR', value: showPct(rates(a).ctr), unit: '', delta: change(rates(a).ctr, rates(b).ctr) },
+    counted(resultsTitle(type), ads?.results, adsBefore?.results),
+    money(`Cost per ${words.one}`, ads?.cost, adsBefore?.cost, 'down'),
+  ];
+}
 
-const PLAT_ROWS = [
-  { name: 'Meta (FB + IG)', dot: 'meta', spend: 'Rp24,6 Mio', impr: '1.420.000', clicks: '17.040', ctr: '1,20%', results: '11.180', cpr: 'Rp2.200' },
-  { name: 'TikTok', dot: 'tiktok', spend: 'Rp5,6 Mio', impr: '420.000', clicks: '4.310', ctr: '1,03%', results: '2.240', cpr: 'Rp2.500' },
-  { name: 'Total', dot: 'none', spend: 'Rp30,2 Mio', impr: '1.840.000', clicks: '21.350', ctr: '1,16%', results: '13.420', cpr: 'Rp2.250', total: true },
-];
-
-const EFF = [
-  { label: 'Spend vs budget', verdict: 'On track', w: '86%', detail: 'Rp30,2 Mio of Rp35 Mio budget · 86% used' },
-  { label: 'Leads vs target', verdict: '112%', w: '100%', detail: '13.420 leads vs 12.000 target' },
-  { label: 'Cost per lead vs benchmark', verdict: '10% better', w: '90%', detail: 'Rp2.250 vs Rp2.500 benchmark' },
-];
-
-// weekly spend (Rp Mio) and leads; the bar height is spend / peak × 76px, the peak week glows
-const PEAK = 8.1;
-const WEEKS = [
-  ['W1', 6.8, '2.950'],
-  ['W2', 7.4, '3.280'],
-  ['W3', 8.1, '3.720'],
-  ['W4', 7.9, '3.470'],
-].map(([label, v, results]) => ({
-  label,
-  results,
-  spend: 'Rp' + String(v).replace('.', ','),
-  h: Math.round((v / PEAK) * 76) + 'px',
-  peak: v === PEAK,
-}));
-
-const CAMPAIGNS = [
-  { name: 'Screening registration · Leads', platform: 'Meta Ads', budget: 'Rp400rb / day', status: 'Active', spend: 'Rp11,2 Mio', results: '5.360', cpr: 'Rp2.090', ends: 'ends 30 Nov' },
-  { name: 'Film lovers lookalike · Leads', platform: 'Meta Ads', budget: 'Rp300rb / day', status: 'Active', spend: 'Rp8,4 Mio', results: '3.650', cpr: 'Rp2.301', ends: 'ends 30 Nov' },
-  { name: 'Retargeting website visitors', platform: 'Meta Ads', budget: 'Rp250rb / day', status: 'Paused', spend: 'Rp5,0 Mio', results: '2.170', cpr: 'Rp2.304', ends: 'paused 25 Oct' },
-  { name: 'Spark Ads · screening teaser', platform: 'TikTok Ads', budget: 'Rp200rb / day', status: 'Active', spend: 'Rp5,6 Mio', results: '2.240', cpr: 'Rp2.500', ends: 'ends 30 Nov' },
-];
-
-const DB_COLS = [
-  ['Dates', 'left'],
-  ['Platform', 'left'],
-  ['Campaign', 'left'],
-  ['Objective', 'left'],
-  ['Spend', 'right'],
-  ['Impressions', 'right'],
-  ['Reach', 'right'],
-  ['Clicks', 'right'],
-  ['Leads', 'right'],
-  ['CPM', 'right'],
-  ['CPC', 'right'],
-  ['CTR', 'right'],
-  ['Cost / lead', 'right'],
-];
-
-const DB_ROWS = [
-  { dates: '1 – 31 Oct', platform: 'Meta Ads', name: 'Screening registration · Leads', objective: 'Leads', spend: 'Rp11,2 Mio', impr: '620.000', reach: '248.000', clicks: '7.700', results: '5.360', cpm: 'Rp18.065', cpc: 'Rp1.455', ctr: '1,24%', cpr: 'Rp2.090' },
-  { dates: '5 – 31 Oct', platform: 'Meta Ads', name: 'Film lovers lookalike · Leads', objective: 'Leads', spend: 'Rp8,4 Mio', impr: '480.000', reach: '176.000', clicks: '5.540', results: '3.650', cpm: 'Rp17.500', cpc: 'Rp1.516', ctr: '1,15%', cpr: 'Rp2.301' },
-  { dates: '1 – 25 Oct', platform: 'Meta Ads', name: 'Retargeting website visitors', objective: 'Leads', spend: 'Rp5,0 Mio', impr: '320.000', reach: '92.000', clicks: '3.800', results: '2.170', cpm: 'Rp15.625', cpc: 'Rp1.316', ctr: '1,19%', cpr: 'Rp2.304' },
-  { dates: '3 – 31 Oct', platform: 'TikTok Ads', name: 'Spark Ads · screening teaser', objective: 'Leads', spend: 'Rp5,6 Mio', impr: '420.000', reach: '96.400', clicks: '4.310', results: '2.240', cpm: 'Rp13.333', cpc: 'Rp1.299', ctr: '1,03%', cpr: 'Rp2.500' },
-  { dates: 'Oct 2026', platform: 'Total', name: '4 campaigns', objective: '–', spend: 'Rp30,2 Mio', impr: '1.840.000', reach: '612.400', clicks: '21.350', results: '13.420', cpm: 'Rp16.413', cpc: 'Rp1.415', ctr: '1,16%', cpr: 'Rp2.250', total: true },
-];
-
-function Kpi({ k }) {
+function Square({ s }) {
   return (
-    <article className={`b360-card pa-kpi pa-${k.kind}`}>
+    <article className={`b360-card pa-kpi pa-${s.delta?.tone ?? 'neutral'}`}>
       <div className="b360-card-glow pa-kpi-glow" aria-hidden="true" />
       <div className="pa-kpi-top">
-        <p className="pa-kpi-label">{k.label}</p>
-        <span className="pa-kpi-delta">{k.delta}</span>
+        <p className="pa-kpi-label">{s.label}</p>
+        {s.delta && <span className="pa-kpi-delta">{s.delta.text}</span>}
       </div>
       <div className="pa-kpi-mid">
-        <p className="b360-big pa-kpi-value tnum">{k.value}</p>
-        <span className="pa-kpi-unit">{k.unit}</span>
+        <p className={`b360-big pa-kpi-value tnum${s.value === '–' ? ' is-none' : ''}`} title={s.unit ? s.exact : undefined}>
+          {s.value}
+        </p>
+        <span className="pa-kpi-unit">{s.unit}</span>
       </div>
     </article>
   );
 }
 
-function PlatformCard() {
+/** A cell with a number, dim when it isn't known */
+function Num({ children, className = '' }) {
+  return <td className={children === '–' ? 'is-none' : className || undefined}>{children}</td>;
+}
+
+function PlatformCard({ now, type }) {
+  const words = resultWords(type);
+  const rows = [
+    ['meta', 'Meta (FB + IG)', now.meta],
+    ['tiktok', 'TikTok', now.tiktok],
+    ['none', 'Total', now.total],
+  ];
+  const [meta, tiktok] = [now.meta.spend ?? 0, now.tiktok.spend ?? 0];
+  const share = ratio(meta, meta + tiktok, 100) ?? 0;
   return (
     <article className="pa-card pa-plat">
       <h3>Spend and results by platform</h3>
@@ -105,203 +72,434 @@ function PlatformCard() {
         <table className="pa-table pa-plat-table">
           <thead>
             <tr>
-              {PLAT_COLS.map(([label, align]) => (
-                <th key={label} scope="col" className={`pa-is-${align}`}>
-                  {label}
+              <th scope="col" className="pa-is-left">
+                Platform
+              </th>
+              {['Spend', 'Impressions', 'Clicks', 'CTR', words.label, `Cost / ${words.one}`].map((title) => (
+                <th key={title} scope="col" className="pa-is-right">
+                  {title}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {PLAT_ROWS.map((r) => (
-              <tr key={r.name} className={r.total ? 'pa-is-total' : undefined}>
+            {rows.map(([dot, name, r]) => (
+              <tr key={dot} className={dot === 'none' ? 'pa-is-total' : undefined}>
                 <th scope="row">
                   <span className="pa-plat-name">
-                    <span className={`pa-dot pa-is-${r.dot}`} aria-hidden="true" />
-                    {r.name}
+                    <span className={`pa-dot pa-is-${dot}`} aria-hidden="true" />
+                    {name}
                   </span>
                 </th>
-                <td>{r.spend}</td>
-                <td>{r.impr}</td>
-                <td>{r.clicks}</td>
-                <td>{r.ctr}</td>
-                <td>{r.results}</td>
-                <td className="pa-is-cpr">{r.cpr}</td>
+                <Num>{showMoney(r.spend)}</Num>
+                <Num>{showNum(r.impressions)}</Num>
+                <Num>{showNum(r.clicks)}</Num>
+                <Num>{showPct(rates(r).ctr)}</Num>
+                <Num>{showNum(r.results[type]?.results)}</Num>
+                <Num className="pa-is-cpr">{showMoney(r.results[type]?.cost)}</Num>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <div className="pa-share">
-        <p className="pa-mini-head">Spend share</p>
-        <div className="pa-share-bar" role="img" aria-label="Spend share: Meta 81,5%, TikTok 18,5%">
-          <div className="pa-is-meta" style={{ width: '81.5%' }} />
-          <div className="pa-is-tiktok" />
+      {meta + tiktok > 0 && (
+        <div className="pa-share">
+          <p className="pa-mini-head">Spend share</p>
+          <div className="pa-share-bar" role="img" aria-label={`Spend share: Meta ${showPct(share, 1)}, TikTok ${showPct(100 - share, 1)}`}>
+            {meta > 0 && <div className="pa-is-meta" style={{ flexGrow: share }} />}
+            {tiktok > 0 && <div className="pa-is-tiktok" style={{ flexGrow: 100 - share }} />}
+          </div>
+          <div className="pa-share-legend">
+            <span>Meta · {showPct(share, 1)}</span>
+            <span>TikTok · {showPct(100 - share, 1)}</span>
+          </div>
         </div>
-        <div className="pa-share-legend">
-          <span>Meta · 81,5%</span>
-          <span>TikTok · 18,5%</span>
-        </div>
-      </div>
+      )}
     </article>
   );
 }
 
-function EfficiencyCard() {
+/** The lines of "Efficiency vs target": [{ label, verdict, tone, width, detail }] */
+export function efficiency({ now, target }, type) {
+  const words = resultWords(type);
+  const ads = now.total.results[type];
+  const goal = targetFor(target, type);
+  const spent = towards(now.total.spend, target?.ad_budget);
+  const got = towards(ads?.results, goal.results);
+  const cost = costAgainst(ads?.cost, goal.cost);
+  return [
+    target?.ad_budget > 0 && {
+      label: 'Spend vs budget',
+      verdict: spent && (now.total.spend <= target.ad_budget ? 'On track' : 'Over budget'),
+      tone: now.total.spend <= target.ad_budget ? 'good' : 'bad',
+      width: spent?.width,
+      detail: `${showMoney(now.total.spend)} of ${showMoney(target.ad_budget)} budget${spent ? ` · ${spent.text} used` : ''}`,
+    },
+    goal.results > 0 && {
+      label: `${words.label} vs target`,
+      verdict: got?.text,
+      tone: ads?.results >= goal.results ? 'good' : 'neutral',
+      width: got?.width,
+      detail: `${resultText(ads?.results, type, showNum)} vs ${showNum(goal.results)} target`,
+    },
+    goal.cost > 0 && {
+      label: `Cost per ${words.one} vs benchmark`,
+      verdict: cost && (cost.side === 'on' ? 'On target' : `${cost.off}% ${cost.side === 'under' ? 'better' : 'worse'}`),
+      tone: cost?.side === 'over' ? 'bad' : 'good',
+      width: cost?.width,
+      detail: `${showMoney(ads?.cost)} vs ${showMoney(goal.cost)} benchmark`,
+    },
+  ].filter(Boolean);
+}
+
+/** Spend per week or month as columns, the results in the line below: in the efficiency card, or in a wide one */
+function Weekly({ cols, chart, type }) {
+  const title = `${chart[0].unit === 'month' ? 'Monthly' : 'Weekly'} spend · ${resultWords(type).many}`;
   return (
-    <article className="pa-card pa-eff">
-      <h3>Efficiency vs target</h3>
-      {EFF.map((e) => (
-        <div key={e.label} className="pa-eff-item">
-          <div className="pa-eff-top">
-            <span>{e.label}</span>
-            <span className="pa-eff-verdict">{e.verdict}</span>
-          </div>
-          <div className="pa-track" aria-hidden="true">
-            <div style={{ width: e.w }} />
-          </div>
-          <span className="pa-eff-detail">{e.detail}</span>
-        </div>
-      ))}
-      <div className="pa-weekly">
-        <p className="pa-mini-head">Weekly spend · leads</p>
-        <div
-          className="pa-weeks"
-          role="img"
-          aria-label="Weekly spend: week 1 Rp6,8 Mio, week 2 Rp7,4 Mio, week 3 Rp8,1 Mio, week 4 Rp7,9 Mio"
-        >
-          {WEEKS.map((wk) => (
-            <div key={wk.label} className="pa-week">
-              <strong>{wk.spend}</strong>
-              <div className={`pa-week-bar${wk.peak ? ' pa-is-peak' : ''}`} style={{ height: wk.h }} />
+    <div className="pa-weekly">
+      <p className="pa-mini-head">{title}</p>
+      <div className="dash-scroll" tabIndex={cols.length > 6 ? 0 : undefined}>
+        <div className="pa-weeks" role="img" aria-label={`${title}: ${cols.map((c) => `${c.label} ${showMoney(c.value)}`).join(', ')}`} style={{ '--n': cols.length }}>
+          {cols.map((c, i) => (
+            <div key={c.key} className="pa-week">
+              <div className="dash-col-top">
+                {!c.future && <strong className={c.value == null ? 'is-none' : undefined}>{showMoney(c.value)}</strong>}
+                {c.value != null && <div className={`pa-week-bar${c.peak ? ' pa-is-peak' : ''}`} style={{ height: `${Math.max(2, Math.round(c.share * 76))}px` }} />}
+              </div>
               <span>
-                {wk.label} · {wk.results}
+                {c.label}
+                {!c.future && (
+                  <>
+                    {' '}
+                    <span className="pa-week-n">{showNum(chart[i].results[type])}</span>
+                  </>
+                )}
               </span>
             </div>
           ))}
         </div>
       </div>
-    </article>
+    </div>
   );
 }
 
-function Campaign({ cp, i }) {
+function Performance({ data, type }) {
+  const { isAdmin } = useAccounts();
+  const { now, target, chart, left_out: leftOut } = data;
+  const lines = efficiency(data, type);
+  const cols = chart && columns(chart, (c) => c.spend);
+  const wide = cols?.length > 5;
+  const weekly = cols && <Weekly cols={cols} chart={chart} type={type} />;
+  const otherGoal = target?.result_type && target.result_type !== type && (target.results || target.cost_per_result);
+  return (
+    <>
+      <div className="pa-kpis">
+        {adsSquares(data, type).map((s) => (
+          <Square key={s.label} s={s} />
+        ))}
+      </div>
+      <div className="pa-row">
+        <PlatformCard now={now} type={type} />
+        <article className="pa-card pa-eff">
+          <h3>Efficiency vs target</h3>
+          {lines.map((e) => (
+            <div key={e.label} className="pa-eff-item">
+              <div className="pa-eff-top">
+                <span>{e.label}</span>
+                <span className={`pa-eff-verdict is-${e.tone}`}>{e.verdict}</span>
+              </div>
+              {e.width != null && (
+                <div className={`pa-track is-${e.tone}`} aria-hidden="true">
+                  <div style={{ width: `${e.width}%` }} />
+                </div>
+              )}
+              <span className="pa-eff-detail">{e.detail}</span>
+            </div>
+          ))}
+          {otherGoal ? (
+            <p className="dash-quiet">The target of this period is about {resultWords(target.result_type).many}.</p>
+          ) : (
+            !lines.length && <p className="dash-quiet">No targets set for this period.</p>
+          )}
+          {!wide && weekly}
+          {!cols && isAdmin && <p className="dash-quiet">The weekly chart needs the numbers per day.</p>}
+        </article>
+      </div>
+      {wide && <article className="pa-card pa-wide">{weekly}</article>}
+      {leftOut > 0 && <LeftOut n={leftOut} />}
+    </>
+  );
+}
+
+function LeftOut({ n }) {
+  return (
+    <p className="dash-quiet">
+      {count(n, 'campaign row')} {n === 1 ? 'covers' : 'cover'} more days than this period and {n === 1 ? 'isn’t' : 'aren’t'} counted.
+    </p>
+  );
+}
+
+// ------------------------------------------------------------------ Campaigns Running Now
+const AT_ONCE = 9;
+/** 'Rp100.000 / day', 'Rp5 Mio in total' */
+export const budgetText = (c) => (c.budget == null ? 'No budget known' : `${showMoney(c.budget)}${c.budget_kind === 'day' ? ' / day' : c.budget_kind === 'total' ? ' in total' : ''}`);
+
+function Campaign({ c, i, account, asOf }) {
+  const words = resultWords(c.result_type);
   return (
     <article className="pa-card pa-camp">
-      <div className={`pa-thumb pa-is-${i + 1}`} aria-hidden="true">
+      <div className={`pa-thumb pa-is-${(i % 4) + 1}`} aria-hidden="true">
         <div className="pa-thumb-shade" />
-        <span className={`pa-chip pa-is-status pa-is-${cp.status.toLowerCase()}`}>
+        <span className="pa-chip pa-is-status pa-is-active">
           <span className="pa-chip-dot" />
-          {cp.status}
+          Active
         </span>
-        <span className="pa-chip pa-is-platform">{cp.platform}</span>
+        <span className="pa-chip pa-is-platform">{ADS_NAME[c.platform]}</span>
       </div>
       <div className="pa-camp-text">
-        <h3>{cp.name}</h3>
+        <h3>{c.campaign}</h3>
         <p>
-          {cp.budget} · {cp.ends}
+          {account && `${account} · `}
+          {budgetText(c)} · {c.ends_on ? `ends ${dayLabel(c.ends_on)}` : 'Ongoing'}
+          {c.as_of < asOf && ` · as of ${dayLabel(c.as_of)}`}
         </p>
       </div>
       <dl className="pa-camp-stats">
         <div>
           <dt>Spend</dt>
-          <dd>{cp.spend}</dd>
+          <dd>{showMoney(c.spend)}</dd>
         </div>
         <div>
-          <dt>Leads</dt>
-          <dd>{cp.results}</dd>
+          <dt>{words.label}</dt>
+          <dd>{showNum(c.results)}</dd>
         </div>
         <div>
-          <dt>Cost / lead</dt>
-          <dd className="pa-is-cpr">{cp.cpr}</dd>
+          <dt>Cost / {words.one}</dt>
+          <dd className="pa-is-cpr">{showMoney(c.cost)}</dd>
         </div>
       </dl>
     </article>
   );
 }
 
-export function PaidAds() {
+function Running({ data, names }) {
+  const [all, setAll] = useState(false);
+  const { running } = data;
+  const asOf = running.map((c) => c.as_of).sort().at(-1);
   return (
-    <div className="pa-page">
-      <PeriodBar />
-
-      <section className="b360-panel pa-panel" aria-labelledby="ads">
-        <div className="b360-panel-head">
-          <div>
-            <h2 id="ads">Paid Ads Performance</h2>
-            <p>Spend, results and efficiency across Meta (Facebook and Instagram) and TikTok Ads.</p>
-          </div>
-          <AdsResultDropdown />
-        </div>
-        <div className="pa-kpis">
-          {KPIS.map((k) => (
-            <Kpi key={k.label} k={k} />
-          ))}
-        </div>
-        <div className="pa-row">
-          <PlatformCard />
-          <EfficiencyCard />
-        </div>
-      </section>
-
-      <section className="b360-panel pa-panel" aria-labelledby="run">
-        <div className="b360-panel-head">
-          <div>
-            <h2 id="run">Campaigns Running Now</h2>
-            <p>Live status from Ads Manager, updated every hour.</p>
-          </div>
-        </div>
+    <Panel id="run" title="Campaigns Running Now" sub={asOf ? `As of ${dayLabel(asOf)}` : 'What is live now, whatever the period.'} className="pa-panel" parts={PARTS} updated={data.updated}>
+      {running.length ? (
         <div className="pa-camps">
-          {CAMPAIGNS.map((cp, i) => (
-            <Campaign key={cp.name} cp={cp} i={i} />
+          {(all ? running : running.slice(0, AT_ONCE)).map((c, i) => (
+            <Campaign key={`${c.brand_id}|${c.platform}|${c.campaign}|${i}`} c={c} i={i} account={names?.get(c.brand_id)} asOf={asOf} />
           ))}
         </div>
-      </section>
+      ) : (
+        <p className="dash-quiet">No campaigns running.</p>
+      )}
+      {running.length > AT_ONCE && (
+        <button type="button" className="dash-go" onClick={() => setAll((v) => !v)}>
+          {all ? 'Show fewer' : `Show all ${running.length}`}
+        </button>
+      )}
+    </Panel>
+  );
+}
 
-      <section className="b360-panel pa-panel" aria-labelledby="adb">
-        <div className="b360-panel-head">
-          <div>
-            <h2 id="adb">Paid Ads Database</h2>
-            <p>One row per campaign, with every metric from Meta and TikTok Ads Manager.</p>
+// ------------------------------------------------------------------ Paid Ads Database
+const NUM = 'pa-is-num';
+/** One campaign of the database with its rates */
+export const withRates = (c) => ({ ...c, ...rates(c), cost: ratio(c.spend, c.results) });
+/** The columns with numbers: [title, key, look, how it is written] */
+export const CAMPAIGN_COLUMNS = [
+  ['Spend', 'spend', NUM, showMoney],
+  ['Impressions', 'impressions', NUM, showNum],
+  ['Reach', 'reach', NUM, showNum],
+  ['Clicks', 'clicks', NUM, showNum],
+  ['Results', 'results', NUM, null], // with its type
+  ['CPM', 'cpm', `${NUM} pa-is-soft`, showMoney],
+  ['CPC', 'cpc', `${NUM} pa-is-soft`, showMoney],
+  ['CTR', 'ctr', `${NUM} pa-is-soft`, showPct],
+  ['Cost / result', 'cost', `${NUM} pa-is-cpr`, showMoney],
+];
+
+/** The total of the campaigns on screen; results of different types stand apart: [{ type, results, cost }] */
+export function campaignTotal(list) {
+  const sum = (key, rows = list) => (rows.some((c) => c[key] != null) ? rows.reduce((n, c) => n + (c[key] ?? 0), 0) : null);
+  const total = { spend: sum('spend'), impressions: sum('impressions'), reach: sum('reach'), clicks: sum('clicks') };
+  const types = [...new Set(list.map((c) => c.result_type).filter(Boolean))].map((type) => {
+    const rows = list.filter((c) => c.result_type === type);
+    const results = sum('results', rows);
+    return { type, results, cost: ratio(sum('spend', rows), results), spend: sum('spend', rows) ?? 0 };
+  });
+  return { ...total, ...rates(total), types: types.sort((a, b) => b.spend - a.spend) };
+}
+
+/** Sorted by a column; what isn't known always comes last */
+export function sortCampaigns(list, { by, desc }) {
+  const side = desc ? -1 : 1;
+  return [...list].sort((a, b) => {
+    const [x, y] = [a[by] ?? null, b[by] ?? null];
+    if (x == null || y == null) return (x == null) - (y == null);
+    return side * (typeof x === 'string' ? x.localeCompare(y) : x - y) || a.campaign.localeCompare(b.campaign);
+  });
+}
+
+/** '62 leads', the type in dim */
+export const ResultCell = ({ n, type }) =>
+  n == null ? '–' : (
+    <>
+      {showNum(n)} <span className="dash-dim">{n === 1 ? resultWords(type).one : resultWords(type).many}</span>
+    </>
+  );
+
+function Database({ data, names }) {
+  const [sort, setSort] = useState({ by: 'spend', desc: true });
+  const [filter, setFilter] = useState({ platform: '', status: '', result: '' });
+  const all = useMemo(() => data.campaigns.map(withRates), [data.campaigns]);
+  const has = (key, value) => all.some((c) => (c[key] ?? 'other') === value);
+  const list = sortCampaigns(
+    all.filter(
+      (c) =>
+        (!filter.platform || c.platform === filter.platform) &&
+        (!filter.status || (c.status ?? 'other') === filter.status) &&
+        (!filter.result || (c.result_type ?? 'other') === filter.result),
+    ),
+    sort,
+  );
+  const total = campaignTotal(list);
+  const pill = (name, key, allLabel, options) => (
+    <FilterSelect name={name} value={filter[key]} onChange={(value) => setFilter((f) => ({ ...f, [key]: value }))} options={[{ value: '', label: allLabel }, ...options]} />
+  );
+  return (
+    <Panel
+      id="adb"
+      title="Paid Ads Database"
+      sub="One row per campaign with its full results."
+      className="pa-panel"
+      parts={PARTS}
+      updated={data.updated}
+      tools={
+        all.length > 0 && (
+          <div className="dash-filters">
+            {pill('Platform', 'platform', 'All platforms', Object.entries(ADS_NAME).map(([value, label]) => ({ value, label })))}
+            {pill('Status', 'status', 'All statuses', Object.entries(STATUS_NAME).filter(([value]) => has('status', value)).map(([value, label]) => ({ value, label })))}
+            {pill('Result', 'result', 'All results', ['leads', 'messages', 'purchases', 'followers', 'other'].filter((value) => has('result_type', value)).map((value) => ({ value, label: resultWords(value).label })))}
           </div>
-        </div>
+        )
+      }
+    >
+      {all.length ? (
         <div className="pa-card pa-db">
-          <table className="pa-table pa-db-table">
+          <table className={`pa-table pa-db-table${names ? ' has-account' : ''}`}>
             <thead>
               <tr>
-                {DB_COLS.map(([label, align]) => (
-                  <th key={label} scope="col" className={`pa-is-${align}`}>
-                    {label}
+                <SortHead id="first_day" label="Dates" sort={sort} onSort={setSort} className="pa-is-left" />
+                <SortHead id="platform" label="Platform" sort={sort} onSort={setSort} className="pa-is-left" />
+                {names && (
+                  <th scope="col" className="pa-is-left">
+                    Account
                   </th>
+                )}
+                <SortHead id="campaign" label="Campaign" sort={sort} onSort={setSort} className="pa-is-left" />
+                <SortHead id="objective" label="Objective" sort={sort} onSort={setSort} className="pa-is-left" />
+                {CAMPAIGN_COLUMNS.map(([title, key]) => (
+                  <SortHead key={key} id={key} label={title} sort={sort} onSort={setSort} className="pa-is-right" />
                 ))}
               </tr>
             </thead>
             <tbody>
-              {DB_ROWS.map((r) => (
-                <tr key={r.name} className={r.total ? 'pa-is-total' : undefined}>
-                  <td className="pa-is-muted">{r.dates}</td>
-                  <td className="pa-is-nowrap">{r.platform}</td>
-                  <td className="pa-is-name">{r.name}</td>
-                  <td className="pa-is-muted">{r.objective}</td>
-                  <td className="pa-is-num">{r.spend}</td>
-                  <td className="pa-is-num">{r.impr}</td>
-                  <td className="pa-is-num">{r.reach}</td>
-                  <td className="pa-is-num">{r.clicks}</td>
-                  <td className="pa-is-num">{r.results}</td>
-                  <td className="pa-is-num pa-is-soft">{r.cpm}</td>
-                  <td className="pa-is-num pa-is-soft">{r.cpc}</td>
-                  <td className="pa-is-num pa-is-soft">{r.ctr}</td>
-                  <td className="pa-is-num pa-is-cpr">{r.cpr}</td>
+              {list.map((c, i) => (
+                <tr key={`${c.brand_id}|${c.platform}|${c.campaign}|${i}`}>
+                  <td className="pa-is-muted">{shortRange(c.first_day, c.last_day)}</td>
+                  <td className="pa-is-nowrap">{ADS_NAME[c.platform]}</td>
+                  {names && <td className="pa-is-nowrap">{names.get(c.brand_id)}</td>}
+                  <td className="pa-is-name">
+                    {c.campaign}
+                    {c.status && (
+                      <span className={`pa-status pa-is-${c.status}`}>
+                        <span className="pa-chip-dot" aria-hidden="true" />
+                        {STATUS_NAME[c.status]}
+                      </span>
+                    )}
+                  </td>
+                  <td className="pa-is-muted pa-is-wrap">{c.objective ?? '–'}</td>
+                  {CAMPAIGN_COLUMNS.map(([, key, look, show]) => (
+                    <td key={key} className={c[key] == null ? `${NUM} is-none` : look}>
+                      {show ? show(c[key]) : <ResultCell n={c.results} type={c.result_type} />}
+                    </td>
+                  ))}
                 </tr>
               ))}
+              {list.length > 0 && (
+                <tr className="pa-is-total">
+                  <td className="pa-is-muted">{shortRange(data.period.from, data.period.to)}</td>
+                  <td className="pa-is-nowrap">Total</td>
+                  {names && <td />}
+                  <td className="pa-is-name">{count(list.length, 'campaign')}</td>
+                  <td className="pa-is-muted">–</td>
+                  {CAMPAIGN_COLUMNS.map(([, key, look, show]) => (
+                    <td key={key} className={look}>
+                      {key === 'results' || key === 'cost' ? (
+                        total.types.map((t) => (
+                          <div key={t.type}>{key === 'results' ? <ResultCell n={t.results} type={t.type} /> : showMoney(t.cost)}</div>
+                        ))
+                      ) : (
+                        show(total[key])
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              )}
             </tbody>
           </table>
+          {!list.length && <p className="dash-quiet">No campaign matches these filters.</p>}
         </div>
-      </section>
+      ) : (
+        <Empty data={data} parts={PARTS} />
+      )}
+    </Panel>
+  );
+}
 
-      <Footer>
-        Beyond 360° Dashboard by Beyondcy · Synced from Meta Ads Manager and TikTok Ads Manager · Last sync 18 Nov 2026, 09:30 WIB
-      </Footer>
-    </div>
+// ------------------------------------------------------------------ the page
+function Panels({ data }) {
+  const { accounts } = useAccounts();
+  const { type, options } = useAdsResult(data.target, data.now.total.results);
+  // with all accounts in one list, a campaign says whose it is
+  const names = useMemo(() => (data.brand == null ? new Map(accounts.map((a) => [a.id, a.name])) : null), [data.brand, accounts]);
+  return (
+    <>
+      <Panel
+        id="ads"
+        title="Paid Ads Performance"
+        sub="Spend, results and efficiency across Meta (Facebook and Instagram) and TikTok Ads."
+        className="pa-panel"
+        tools={data.now.total.rows > 0 && <AdsResultDropdown type={type} options={options} />}
+        parts={PARTS}
+        updated={data.updated}
+      >
+        {data.now.total.rows > 0 ? (
+          <Performance data={data} type={type} />
+        ) : (
+          <>
+            <Empty data={data} parts={PARTS} />
+            {data.left_out > 0 && <LeftOut n={data.left_out} />}
+          </>
+        )}
+      </Panel>
+      <Running data={data} names={names} />
+      <Database data={data} names={names} />
+    </>
+  );
+}
+
+export function PaidAds() {
+  const { account, period } = useAccounts();
+  const request = useDashData('ads', { account, from: period.from, to: period.to });
+  return (
+    <DashPage className="pa-page" request={request}>
+      {(data) => <Panels data={data} />}
+    </DashPage>
   );
 }

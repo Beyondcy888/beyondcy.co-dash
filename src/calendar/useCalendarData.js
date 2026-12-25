@@ -1,4 +1,5 @@
-// The Content Calendar's data (update v5, files 02 §1 and 05): read-only, all brands.
+// The Content Calendar's data (update v5, files 02 §1 and 05): read-only. The database gives a stakeholder only
+// their own accounts (update v10, file 06).
 //   dashboard_content  the month's items (links only when Uploaded; no internal fields)
 //   dashboard_targets  the month's targets per brand
 //   people             names + photos (signed URLs from the avatars bucket; letters if not allowed)

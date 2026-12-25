@@ -1,6 +1,7 @@
 // The frame of every dashboard page: background glows, the maintenance bar (Admin Beyondcy),
-// the navbar and the greeting; the page itself renders below, with its own footer.
+// the navbar, the greeting and the account on screen; the page itself renders below, with its own footer.
 import { Outlet, useLocation } from 'react-router-dom';
+import { AccountSwitcher } from '../accounts/AccountSwitcher.jsx';
 import { useAuth } from '../auth/AuthContext.js';
 import { MaintenanceBar } from '../maintenance/MaintenanceBar.jsx';
 import { useTheme } from '../theme/theme.jsx';
@@ -21,13 +22,13 @@ export function Greeting() {
   );
 }
 
-/** The page footer, as in the mock (the purple "b" shows on the light theme). */
-export function Footer({ children }) {
+/** The page footer, the same on every page (the purple "b" shows on the light theme). */
+export function Footer() {
   const { isLight } = useTheme();
   return (
     <footer className="b360-foot">
       {isLight && <BrandIcon />}
-      <span>{children}</span>
+      <span>Beyond 360° Dashboard by Beyondcy · Numbers updated by the Beyondcy team</span>
     </footer>
   );
 }
@@ -55,6 +56,7 @@ export function Shell() {
       <div className="b360-wrap">
         <Navbar />
         <Greeting />
+        <AccountSwitcher />
         <Outlet />
       </div>
     </div>

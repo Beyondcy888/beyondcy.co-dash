@@ -1,4 +1,7 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useAccounts } from './accounts/AccountContext.js';
+import { AccountProvider } from './accounts/AccountProvider.jsx';
 import { AccessGate } from './auth/AccessGate.jsx';
 import { AuthProvider } from './auth/AuthProvider.jsx';
 import { ApiContext } from './data/ApiContext.js';
@@ -13,24 +16,44 @@ import { Overview } from './pages/Overview.jsx';
 import { PaidAds } from './pages/PaidAds.jsx';
 import { ThemeProvider } from './theme/theme.jsx';
 
+// the printed report is loaded only when somebody asks for it (update v10, file 05)
+const ReportPage = lazy(() => import('./report/ReportPage.jsx'));
+
+/** An address that doesn't exist opens the Overview, with the same account and period. */
+function ToOverview() {
+  const { link } = useAccounts();
+  return <Navigate to={link('/')} replace />;
+}
+
 // Maintenance is read first (signed-out visitors see the maintenance page too, with a quiet
 // "Sign in"); then the access check (stakeholders and admins in, everyone else to the tracker);
-// then the five sections, each its own route (update v5, file 01).
+// then the accounts this person may see (update v10, file 04), around the five sections, each its own route
+// (update v5, file 01), and the report, which has no menu around it.
 export function AppRoutes() {
   return (
     <MaintenanceProvider>
       <MaintenanceGate>
         <AccessGate>
-          <Routes>
-            <Route element={<Shell />}>
-              <Route index element={<Overview />} />
-              <Route path="calendar" element={<CalendarPage />} />
-              <Route path="content" element={<ContentPerformance />} />
-              <Route path="audience" element={<Audience />} />
-              <Route path="ads" element={<PaidAds />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Route>
-          </Routes>
+          <AccountProvider>
+            <Routes>
+              <Route
+                path="report"
+                element={
+                  <Suspense fallback={null}>
+                    <ReportPage />
+                  </Suspense>
+                }
+              />
+              <Route element={<Shell />}>
+                <Route index element={<Overview />} />
+                <Route path="calendar" element={<CalendarPage />} />
+                <Route path="content" element={<ContentPerformance />} />
+                <Route path="audience" element={<Audience />} />
+                <Route path="ads" element={<PaidAds />} />
+                <Route path="*" element={<ToOverview />} />
+              </Route>
+            </Routes>
+          </AccountProvider>
         </AccessGate>
       </MaintenanceGate>
     </MaintenanceProvider>

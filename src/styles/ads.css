@@ -69,6 +69,11 @@
   --pa-k-glow: var(--glow-good);
 }
 
+.pa-bad {
+  --pa-k-delta: var(--down);
+  --pa-k-glow: var(--glow-bad);
+}
+
 .pa-neutral {
   --pa-k-delta: var(--neutral);
   --pa-k-glow: var(--glow-brand);
@@ -264,6 +269,8 @@
 }
 
 .pa-share-bar > div {
+  flex: 1 1 0; /* how much of it: flex-grow, set by the page */
+  min-width: 5px;
   border-radius: 999px;
 }
 
@@ -273,7 +280,6 @@
 }
 
 .pa-share-bar .pa-is-tiktok {
-  flex: 1 1 auto;
   background: linear-gradient(90deg, #6f5ea8, #a291d8);
   box-shadow: 0 0 14px rgba(132, 114, 182, 0.5);
 }
@@ -305,6 +311,14 @@
   color: var(--up);
 }
 
+.pa-eff-verdict.is-bad {
+  color: var(--down);
+}
+
+.pa-eff-verdict.is-neutral {
+  color: var(--neutral);
+}
+
 .pa-track {
   height: 4px;
   border-radius: 999px;
@@ -312,10 +326,19 @@
 }
 
 .pa-track > div {
+  --fill: var(--good);
   height: 4px;
   border-radius: 999px;
-  background: var(--good);
-  box-shadow: 0 0 10px var(--good);
+  background: var(--fill);
+  box-shadow: 0 0 10px var(--fill);
+}
+
+.pa-track.is-bad > div {
+  --fill: var(--bad);
+}
+
+.pa-track.is-neutral > div {
+  --fill: var(--brand);
 }
 
 .pa-eff-detail {
@@ -333,19 +356,7 @@
   margin: 0 0 12px;
 }
 
-.pa-weeks {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  height: 130px;
-}
-
 .pa-week {
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
   font-size: 11px;
 }
 
@@ -439,12 +450,17 @@
   right: 10px;
 }
 
-.pa-chip.pa-is-active {
+.pa-is-active {
   --pa-dot: #9ecd5a;
 }
 
-.pa-chip.pa-is-paused {
+.pa-is-paused {
   --pa-dot: #f0a24a;
+}
+
+.pa-is-ended,
+.pa-is-other {
+  --pa-dot: var(--faint);
 }
 
 .pa-chip-dot {
@@ -499,16 +515,17 @@
   padding: 4px 22px 10px;
 }
 
+/* fits in its card from 1240px on (update v10: the Results also say what they are) */
 .pa-db-table {
-  min-width: 1120px;
+  min-width: 1080px;
 }
 
 .pa-db-table thead th {
-  padding: 16px 8px 12px;
+  padding: 16px 6px 12px;
 }
 
 .pa-db-table td {
-  padding: 13px 8px;
+  padding: 13px 6px;
   font-weight: 400;
   border-bottom: 1px solid var(--line);
 }

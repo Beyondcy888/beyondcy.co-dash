@@ -117,8 +117,9 @@
   transition: background-color 0.15s, color 0.32s ease;
 }
 
-/* the flowing pill (update v6, file 04; src/ui/flowPill.js moves it with transform + width) */
-.b360-pill {
+/* the flowing pill (update v6, file 04; src/ui/flowPill.js moves it with transform + width).
+   Not "b360-pill": that is the period button and "Download PDF", which must stay visible. */
+.b360-flow {
   position: absolute;
   top: 0;
   left: 0;
@@ -487,12 +488,6 @@
   margin-bottom: 8px;
   font-size: 13px;
   font-weight: 600;
-}
-
-.b360-range-head span:last-child {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--muted);
 }
 
 .b360-range-grid {

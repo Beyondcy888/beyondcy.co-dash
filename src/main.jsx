@@ -9,6 +9,7 @@ import './styles/content.css';
 import './styles/audience.css';
 import './styles/ads.css';
 import './styles/calendar.css';
+import './styles/numbers.css';
 
 const root = createRoot(document.getElementById('root'));
 

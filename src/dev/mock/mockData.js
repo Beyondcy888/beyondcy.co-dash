@@ -70,6 +70,16 @@ function rng(seed) {
   };
 }
 
+// where a piece is online (update v10): most on Instagram, some on TikTok too or only there, and now and then nobody
+// filled in the link. Worked out from the number, so the random sequence above stays as it was.
+function linksOf(n, month) {
+  const ig = `https://www.instagram.com/p/mock${month.replace('-', '')}_${n}/`;
+  const tt = `https://www.tiktok.com/@akun/video/74${month.replace('-', '')}${String(n).padStart(11, '0')}`;
+  if (n % 11 === 0) return [];
+  if (n % 7 === 0) return [tt];
+  return n % 5 === 0 ? [ig, tt] : [ig];
+}
+
 function monthItems(month, today) {
   const rand = rng(Number(month.replace('-', '')));
   const items = [];
@@ -99,14 +109,14 @@ function monthItems(month, today) {
         status,
         publish_date: date,
         caption: CAPTIONS[Math.floor(rand() * CAPTIONS.length)],
-        links: status === 'uploaded' ? [`https://www.instagram.com/p/mock${n}/`] : [],
+        links: status === 'uploaded' ? linksOf(n, month) : [],
         pic_id: picId,
         pic_name: picId ? PEOPLE.find((p) => p.id === picId).display_name : null,
         updated_at: `${date}T03:00:00Z`,
       });
     }
   }
-  return items;
+  return items.filter((i) => i.brand_id !== 'arki'); // an account without anything yet (update v10)
 }
 
 const TARGETS = {
@@ -125,13 +135,14 @@ export function createMockData() {
   const thisMonth = currentMonthWIB();
   return {
     content(start, end) {
-      const months = new Set([start.slice(0, 7), addDays(end, -1).slice(0, 7)]);
-      return [...months].flatMap(itemsFor).filter((i) => i.publish_date >= start && i.publish_date < end);
+      const months = [];
+      for (let m = start.slice(0, 7); m <= addDays(end, -1).slice(0, 7); m = shiftMonth(m, 1)) months.push(m);
+      return months.flatMap(itemsFor).filter((i) => i.publish_date >= start && i.publish_date < end);
     },
     targets(month) {
       // no targets two months ahead (an "empty" month to look at)
       if (month.slice(0, 7) > shiftMonth(thisMonth, 1)) return [];
-      return Object.entries(TARGETS).map(([brand_id, [r, f]]) => ({
+      return Object.entries(TARGETS).filter(([id]) => id !== 'arki').map(([brand_id, [r, f]]) => ({
         month: monthStart(month.slice(0, 7)),
         brand_id,
         target_reels: r,

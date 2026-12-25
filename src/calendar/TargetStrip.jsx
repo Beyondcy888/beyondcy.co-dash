@@ -1,5 +1,5 @@
 // The target strip (update v5, file 02 §3): Total target · Uploaded · Remaining · Achievement,
-// for the selected month and all brands. The numbers come from the tracker's own progress
+// for the selected month and the account on screen (or all of them). The numbers come from the tracker's own progress
 // module (lib/progress.js, copied whole: groupStats), so they always agree with the tracker's
 // Admin Dashboard boxes; only the number format is Indonesian here.
 // The mock's fonts and sizes are kept; the tracker's illustrations sit bottom-right in each box

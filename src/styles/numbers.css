@@ -1,0 +1,929 @@
+/* Update v10 (file 04): what the pages with numbers share: the account switcher, the period picker, the
+   "Updated …" line, the empty and error states, and the parts that are new on each page. Loaded last. */
+
+.dash-page {
+  display: contents;
+}
+
+/* ------------------------------------------------------------------ the account switcher */
+.acc-row {
+  position: relative;
+  z-index: 8; /* its list lies over the period row, under the menu */
+  display: flex;
+  justify-content: center;
+}
+
+.acc-btn,
+.acc-one {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  min-height: 52px;
+  font-size: 15px;
+}
+
+.acc-btn {
+  padding: 0 20px 0 9px;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: var(--text);
+}
+
+.acc-btn > svg {
+  flex: none;
+  margin-left: 2px;
+}
+
+.acc-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acc-handle {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the logos are made for a dark background, so their tile is dark in both themes */
+.acc-logo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size);
+  height: var(--size);
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--brand) 34%, #1c1b22) 0%, #131218 78%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: calc(var(--size) * 0.42);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.acc-logo img {
+  width: var(--logo);
+  height: auto;
+}
+
+.acc-stack {
+  flex: none;
+  display: inline-flex;
+}
+
+.acc-stack .acc-logo {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 0 2px var(--bg);
+}
+
+.acc-stack .acc-logo + .acc-logo {
+  margin-left: calc(var(--size) * -0.4);
+}
+
+.acc-pop {
+  right: auto;
+  left: 50%;
+  width: min(440px, 100%);
+  padding: 8px;
+  transform: translateX(-50%);
+}
+
+.acc-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0 0 6px;
+  padding: 0 14px;
+  border: 1px solid var(--input-border);
+  border-radius: 14px;
+  background: var(--input);
+  color: var(--muted);
+}
+
+.acc-search:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.acc-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.acc-list {
+  max-height: clamp(250px, 100vh - 500px, 460px); /* the list ends above the bottom of the window */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+}
+
+.acc-list:focus {
+  outline: none; /* the row the keyboard is on is marked itself */
+}
+
+.acc-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.acc-option[data-active] {
+  background: var(--sel-bg);
+}
+
+.acc-option-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.acc-option .acc-handle {
+  font-size: 12px;
+}
+
+.acc-when {
+  flex: none;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.acc-check {
+  flex: none;
+  display: inline-flex;
+  justify-content: flex-end;
+  width: 14px;
+}
+
+.acc-none {
+  padding: 16px 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ the period picker */
+.b360-pop.is-dates {
+  scroll-margin: 16px;
+}
+
+.b360-range-head .cal-round {
+  width: 36px;
+  height: 36px;
+}
+
+.b360-range-head .cal-round:disabled,
+.b360-range-grid button:disabled {
+  color: var(--faint);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.b360-range-head .cal-round:disabled:hover {
+  background: transparent;
+}
+
+.b360-range-grid button:not(:disabled, .is-edge):hover {
+  background: var(--sel-bg);
+}
+
+.b360-range-text {
+  margin-top: 10px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.b360-range-error {
+  padding: 8px 14px 2px;
+  font-size: 13px;
+  color: var(--down);
+}
+
+.b360-apply:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ------------------------------------------------------------------ on every panel */
+/* newer numbers are on their way: the old ones stay, but fade */
+.dash-page .b360-panel > :not(.b360-panel-head) {
+  transition: opacity 150ms ease;
+}
+
+.dash-page[data-stale] .b360-panel > :not(.b360-panel-head) {
+  opacity: 0.45;
+}
+
+.dash-updated {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--faint);
+}
+
+.dash-quiet {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.dash-dim {
+  font-weight: 400;
+  color: var(--faint);
+}
+
+.dash-warn {
+  color: var(--down);
+}
+
+/* a number that isn't known */
+.dash-page .b360-panel .is-none,
+.dash-page .b360-panel td.is-none {
+  font-weight: 400;
+  color: var(--faint);
+}
+
+.dash-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 34px 20px;
+  border: 1px solid var(--card-border);
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+  font-size: 15px;
+  text-align: center;
+  color: var(--text-soft);
+}
+
+.dash-go {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--input-border);
+  border-radius: 999px;
+  background: var(--input);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.dash-go:hover {
+  background: var(--sel-bg);
+}
+
+.dash-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+  font-size: 14px;
+}
+
+/* the platform tabs of Content Performance stand between the panels they are about */
+.dash-tabs {
+  display: flex;
+  justify-content: center;
+}
+
+.dash-filters {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* a column title that sorts; its arrow stands in the space between two columns, so nothing moves */
+.dash-sort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  white-space: nowrap;
+}
+
+.dash-sort:hover,
+.dash-sort.is-on {
+  color: var(--text);
+}
+
+.dash-sort-icon {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 2px);
+  transform: translateY(-50%);
+}
+
+.cp-is-num > .dash-sort > .dash-sort-icon,
+.pa-is-right > .dash-sort > .dash-sort-icon {
+  right: calc(100% + 2px); /* the title ends where its numbers end */
+  left: auto;
+}
+
+/* a small "i" with a sentence */
+.dash-hint {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.dash-hint button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin: -3px 0; /* the row stays as high as the others */
+  padding: 0;
+  border: 1px solid var(--input-border);
+  border-radius: 50%;
+  background: var(--input);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.dash-hint [role="tooltip"] {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  z-index: 5;
+  width: 216px;
+  padding: 9px 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--popover) 60%, var(--bg));
+  box-shadow: var(--pop-shadow);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  transform: translateY(-50%);
+  visibility: hidden;
+}
+
+.dash-hint:hover [role="tooltip"],
+.dash-hint:focus-within [role="tooltip"] {
+  visibility: visible;
+}
+
+/* a row of columns that may be wider than its card */
+.dash-scroll,
+.ov-chart-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+/* columns with a number on top and their label below: the labels share a row, also when one of them wraps */
+.dash-scroll > .au-weeks,
+.dash-scroll > .pa-weeks {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  grid-template-rows: 1fr auto;
+  gap: 8px;
+  height: auto;
+  min-height: 122px;
+  min-width: calc(var(--n) * 50px);
+}
+
+.dash-scroll .au-week,
+.dash-scroll .pa-week {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  gap: 8px;
+  justify-items: center;
+}
+
+.dash-col-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 100%;
+}
+
+.dash-col-top strong {
+  white-space: nowrap;
+}
+
+.dash-scroll .au-week > span,
+.dash-scroll .pa-week > span {
+  text-align: center;
+  line-height: 1.35;
+}
+
+/* ------------------------------------------------------------------ 1 · Overview */
+.ov-chart {
+  padding: 22px 24px 20px;
+}
+
+.ov-chart-in {
+  min-width: calc(var(--n) * 62px);
+}
+
+.ov-chart-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.ov-chart-name.is-second {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.ov-chart-key {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--brand);
+}
+
+.ov-chart-key.is-followers {
+  width: 16px;
+  height: 3px;
+  background: var(--good);
+}
+
+.ov-cols,
+.ov-chart-labels {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+
+.ov-cols {
+  min-height: 150px;
+  margin-top: 6px;
+}
+
+.ov-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 0 4px;
+}
+
+.ov-col strong,
+.ov-dot strong {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ov-col-bar {
+  width: 100%;
+  max-width: 46px;
+  border-radius: 12px 12px 6px 6px;
+  background: var(--pa-dim-bar);
+}
+
+.ov-col.is-peak .ov-col-bar {
+  background: linear-gradient(180deg, #b3a3e6, #7564ad);
+  box-shadow: 0 0 18px rgba(132, 114, 182, 0.55);
+}
+
+.ov-line {
+  position: relative;
+  height: 76px;
+  margin: 30px 0 16px;
+}
+
+.ov-line svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ov-line path {
+  fill: none;
+  stroke: var(--good);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ov-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--bg) 82%, var(--text));
+}
+
+:root[data-theme="light"] .ov-dot {
+  box-shadow: 0 0 0 2px #ffffff; /* the card it lies on */
+}
+
+.ov-dot strong {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 5px);
+  transform: translateX(-50%);
+}
+
+.ov-chart-labels {
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.ov-chart-labels span {
+  padding: 0 4px;
+  line-height: 1.35;
+}
+
+/* all accounts: a line each */
+.ov-accounts {
+  min-width: 940px;
+}
+
+.ov-accounts tbody tr {
+  cursor: pointer;
+}
+
+.ov-accounts tbody tr:hover {
+  background: var(--sel-bg);
+}
+
+.ov-accounts tbody tr:last-child > * {
+  border-bottom-color: transparent;
+}
+
+.ov-accounts tbody th {
+  padding: 9px 8px;
+  color: var(--text);
+}
+
+.ov-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ 3 · Content Performance */
+a.cp-post {
+  text-decoration: none;
+  transition: border-color 150ms ease;
+}
+
+a.cp-post:hover {
+  border-color: color-mix(in srgb, var(--text) 34%, transparent);
+}
+
+a.cp-post:focus-visible {
+  outline-offset: -3px;
+}
+
+.cp-post-text h3 {
+  /* captions can be long: three lines are enough on a card */
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.cp-post-metric {
+  margin-top: auto; /* the metrics stand in one line, however long the titles are */
+}
+
+/* the value, and its change in a column of its own */
+.cp-cell {
+  display: inline-grid;
+  grid-template-columns: auto 52px;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.cp-cell-value {
+  white-space: nowrap;
+}
+
+.cp-cell-delta {
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--faint);
+}
+
+.cp-cell-delta.is-good {
+  color: var(--up);
+}
+
+.cp-cell-delta.is-bad {
+  color: var(--down);
+}
+
+.cp-plat tbody th {
+  padding-right: 10px;
+}
+
+/* long titles: two lines, and the whole of it on hover */
+.cp-db-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.cp-db-title a {
+  text-decoration: none;
+}
+
+.cp-db-title a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cp-db td.cp-db-title {
+  min-width: 180px;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+}
+
+/* the bars use the height of the card, which follows the number of formats beside it */
+.cp-days-chart {
+  align-items: stretch;
+}
+
+.cp-day {
+  justify-content: flex-end;
+}
+
+.cp-day-bar {
+  height: calc(min(420px, 100% - 72px) * var(--share));
+}
+
+.cp-db-card,
+.pa-db {
+  transition: opacity 150ms ease;
+}
+
+.cp-db-card.is-stale {
+  opacity: 0.45;
+}
+
+.cp-db-card > .dash-quiet,
+.pa-db > .dash-quiet {
+  padding: 22px 8px 12px;
+}
+
+/* ------------------------------------------------------------------ 4 · Audience */
+.au-delta {
+  font-weight: 600;
+  color: var(--neutral);
+}
+
+.au-delta.is-good {
+  color: var(--up);
+}
+
+.au-delta.is-bad {
+  color: var(--down);
+}
+
+/* which month a list is of; at the bottom of its card */
+.au-notes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: auto;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--faint);
+}
+
+.au-gender > .au-notes:not(:last-child) {
+  margin-top: 0; /* the new followers follow */
+}
+
+/* the lists are of an older month than the period: that is what the reader has to see */
+.au-month.is-old {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--sel-bg);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.au-weekly.is-wide {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* ------------------------------------------------------------------ 5 · Paid Ads */
+.pa-wide {
+  padding: 22px;
+}
+
+.pa-wide .pa-weekly {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pa-camp-stats {
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+}
+
+.pa-camp-stats dd,
+.pa-db-table td.pa-is-num {
+  white-space: nowrap;
+}
+
+.pa-db-table td.pa-is-wrap {
+  white-space: normal;
+}
+
+/* "1 – 7 Nov · 2.036": the week and its results */
+.pa-week-n::before {
+  content: "· ";
+}
+
+/* with the names of the accounts there is one more column */
+.cp-db.has-account :is(th, td),
+.pa-db-table.has-account :is(th, td) {
+  padding-right: 5px;
+  padding-left: 5px;
+}
+
+/* the state of a campaign, under its name */
+.pa-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ phone */
+@media (max-width: 640px) {
+  .acc-btn {
+    width: 100%;
+    padding-right: 16px;
+  }
+
+  .acc-btn > svg {
+    margin-left: auto;
+  }
+
+  .acc-one {
+    max-width: 100%;
+  }
+
+  .acc-search input {
+    font-size: 16px; /* smaller, and an iPhone zooms in */
+  }
+
+  .cal-sheet .acc-list {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .cal-sheet .acc-option {
+    min-height: 56px;
+    padding: 6px 8px;
+  }
+
+  .dash-empty {
+    padding: 26px 16px;
+  }
+
+  .dash-updated {
+    padding-top: 12px;
+  }
+
+  .dash-tabs > *,
+  .dash-tabs button {
+    flex: 1 1 auto;
+  }
+
+  /* "Rank by": two rows of two */
+  .cp-seg:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    border-radius: 26px;
+  }
+
+  .au-split-legend:has(> :nth-child(3)) .au-share {
+    font-size: 22px;
+  }
+
+  .pa-week-n {
+    display: block;
+  }
+
+  .pa-week-n::before {
+    content: none;
+  }
+
+  .dash-sort {
+    min-height: 44px;
+  }
+
+  .cp-db th:has(.dash-sort),
+  .pa-db-table thead th:has(.dash-sort) {
+    padding-top: 4px;
+    padding-bottom: 0;
+  }
+
+  .dash-hint button {
+    width: 26px;
+    height: 26px;
+  }
+
+  .dash-hint [role="tooltip"] {
+    top: calc(100% + 6px);
+    left: 50%;
+    width: 180px;
+    transform: translateX(-50%);
+  }
+
+  /* the change goes under its number */
+  .cp-cell {
+    grid-template-columns: auto;
+    justify-items: end;
+    gap: 2px;
+  }
+
+  .ov-chart {
+    padding: 18px 16px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-page .b360-panel > :not(.b360-panel-head),
+  .cp-db-card,
+  a.cp-post {
+    transition: none;
+  }
+}

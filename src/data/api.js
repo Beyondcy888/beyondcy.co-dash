@@ -1,4 +1,4 @@
-// Everything the dashboard reads (update v5, file 05). Read-only: the dashboard never writes.
+// Everything the dashboard reads (update v5, file 05; the numbers since update v10). Read-only: the dashboard never writes.
 // Every function returns { data, error } like supabase-js.
 import { supabase } from '../lib/supabase.js';
 
@@ -24,7 +24,7 @@ export const supabaseApi = {
   /** Your own row (stakeholders can only read their own profile). */
   getProfile: (id) => supabase.from('profiles').select(PROFILE_SELECT).eq('id', id).maybeSingle(),
 
-  // ------------------------------------------------------------ the Content Calendar (all brands)
+  // ------------------------------------------------------------ the Content Calendar (your accounts)
   /** Content with a publish date in [start, end) ('YYYY-MM-DD'). */
   listContent: (start, end) => supabase.from('dashboard_content').select('*').gte('publish_date', start).lt('publish_date', end),
   /** Targets per brand for one month ('YYYY-MM-01'). */
@@ -40,6 +40,21 @@ export const supabaseApi = {
     for (const row of data ?? []) if (row.signedUrl && !row.error) urls[row.path] = row.signedUrl;
     return { data: urls, error: null };
   },
+
+  // ------------------------------------------------------------ real numbers (update v10)
+  accounts: () => supabase.rpc('dash_accounts'),
+  overview: ({ account, from, to }) => supabase.rpc('dash_overview', { p_brand: account, p_from: from, p_to: to }),
+  trend: ({ account, to, months = 6 }) => supabase.rpc('dash_trend', { p_brand: account, p_to: to, p_months: months }),
+  content: ({ account, from, to, platform = null }) =>
+    supabase.rpc('dash_content', { p_brand: account, p_from: from, p_to: to, p_platform: platform }),
+  posts: ({ account, from, to, platform = null, format = null, query = null, sort = 'date', desc = true, limit = 20, offset = 0 }) =>
+    supabase.rpc('dash_posts', {
+      p_brand: account, p_from: from, p_to: to, p_platform: platform, p_format: format, p_query: query,
+      p_sort: sort, p_desc: desc, p_limit: limit, p_offset: offset,
+    }),
+  audience: ({ account, from, to, platform = null }) =>
+    supabase.rpc('dash_audience', { p_brand: account, p_from: from, p_to: to, p_platform: platform }),
+  ads: ({ account, from, to }) => supabase.rpc('dash_ads', { p_brand: account, p_from: from, p_to: to }),
 
   // ------------------------------------------------------------ maintenance (readable by everyone)
   getMaintenance: () => supabase.from('site_maintenance').select(MAINTENANCE_SELECT).eq('site', 'dashboard').maybeSingle(),

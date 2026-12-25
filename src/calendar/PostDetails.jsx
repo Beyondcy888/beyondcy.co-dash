@@ -4,6 +4,7 @@
 // and "View post ↗" for Uploaded items. On a phone it opens as a bottom sheet (§7).
 import { useEffect, useRef } from 'react';
 import { brandStyle } from '../config/brandStyle.js';
+import { safeHref } from '../lib/links.js';
 import { CAL_WEEKDAYS, formatDate, sundayIndex } from '../lib/time.js';
 import { Avatar } from '../ui/Avatar.jsx';
 import { IconExternal, IconX, TypeIcon } from '../ui/icons.jsx';
@@ -39,7 +40,7 @@ function Thumb({ item }) {
 export function DetailsBody({ item, people, titleId }) {
   const pic = item.pic_id ? people.byId[item.pic_id] : null;
   const picName = pic?.display_name ?? item.pic_name ?? null;
-  const link = item.status === 'uploaded' ? (item.links ?? []).find(Boolean) : null;
+  const link = item.status === 'uploaded' ? (item.links ?? []).map(safeHref).find(Boolean) : null;
   return (
     <>
       <Thumb item={item} />

@@ -4,8 +4,10 @@
 // (src/ui/flowPill.js, the same module as the portfolio's bar). On a phone the five sections are
 // a swipeable row under the logo, with the same moving pill; the burger keeps your name, the
 // theme switch and Log out.
+// Update v10 (file 04 §1): every link keeps the account and the period.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useAccounts } from '../accounts/AccountContext.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { useTheme } from '../theme/theme.jsx';
 import { Avatar } from '../ui/Avatar.jsx';
@@ -34,6 +36,7 @@ function ThemeSwitch() {
 
 export function Navbar() {
   const { profile, photoUrl, signOut } = useAuth();
+  const { link } = useAccounts();
   const { isLight, toggle } = useTheme();
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
@@ -48,7 +51,7 @@ export function Navbar() {
   // the flowing pill: placed at once on the first paint, then it flows whenever the section
   // changes (a click, a link elsewhere on the page, the browser's back and forward buttons)
   useLayoutEffect(() => {
-    pillRef.current = attachFlowPill(tabsRef.current, { pillClass: 'b360-pill', follow: true });
+    pillRef.current = attachFlowPill(tabsRef.current, { pillClass: 'b360-flow', follow: true });
     return () => {
       pillRef.current?.destroy();
       pillRef.current = null;
@@ -63,13 +66,13 @@ export function Navbar() {
 
   return (
     <header className="b360-nav">
-      <Link to="/" className="b360-logo" aria-label="Beyond 360° Dashboard: Overview">
+      <Link to={link('/')} className="b360-logo" aria-label="Beyond 360° Dashboard: Overview">
         <BrandLogo />
       </Link>
 
       <nav ref={tabsRef} className="b360-tabs" aria-label="Dashboard sections">
         {SECTIONS.map((s) => (
-          <NavLink key={s.to} to={s.to} end={s.end} className="b360-tab">
+          <NavLink key={s.to} to={link(s.to)} end={s.end} className="b360-tab">
             {s.label}
           </NavLink>
         ))}

@@ -172,7 +172,10 @@
 }
 
 .au-city {
-  width: 82px;
+  width: 118px; /* "Jakarta Selatan" */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .au-track {
@@ -222,18 +225,24 @@
 }
 
 .au-split > div {
+  flex: 1 1 0; /* how much of it: flex-grow, set by the page */
+  min-width: 5px;
   border-radius: 999px;
 }
 
-.au-split .is-female {
+.au-split .is-women {
   background: linear-gradient(90deg, #7fae3e, #b9e086);
   box-shadow: 0 0 14px rgba(158, 205, 90, 0.5);
 }
 
-.au-split .is-male {
-  flex: 1 1 auto;
+.au-split .is-men {
   background: linear-gradient(90deg, #6f5ea8, #a291d8);
   box-shadow: 0 0 14px rgba(132, 114, 182, 0.5);
+}
+
+.au-split .is-other,
+.au-dot.is-other {
+  background: var(--au-dim-bar);
 }
 
 .au-split-legend {
@@ -260,11 +269,11 @@
   border-radius: 50%;
 }
 
-.au-dot.is-female {
+.au-dot.is-women {
   background: #9ecd5a;
 }
 
-.au-dot.is-male {
+.au-dot.is-men {
   background: #8472b6;
 }
 
@@ -286,19 +295,7 @@
   margin-bottom: 14px;
 }
 
-.au-weeks {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  height: 120px;
-}
-
 .au-week {
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
   font-size: 12px;
 }
 
@@ -356,10 +353,18 @@
   color: var(--muted);
 }
 
-.au-note p {
+.au-note-text {
   position: relative;
   flex: 1 1 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.au-note-text > p:first-child {
   font-size: 15px;
   line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
   color: var(--text-soft);
 }

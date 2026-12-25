@@ -1,362 +1,557 @@
-// 3 · Content Performance: exactly as the mock (design/Content.dc.html), with its numbers and
-// text. No real data yet; nothing on the page says so (owner's decision). The "Rank by" tabs
-// re-sort the Top 5 as the mock does; search and "Load more" are look only, as in the mock.
-import { useState } from 'react';
-import { Footer } from '../layout/Shell.jsx';
-import { PeriodBar } from '../layout/PeriodBar.jsx';
+// 3 · Content Performance: the layout of the mock (design/Content.dc.html) with real numbers since update v10
+// (file 04 §5): dash_content() for the table, the top 5, the formats and the days; dash_posts() for the database.
+import { useEffect, useMemo, useState } from 'react';
+import { useAccounts } from '../accounts/AccountContext.js';
+import { FilterSelect } from '../calendar/Controls.jsx';
+import { useDashData, useHeld } from '../data/useDashData.js';
+import { usePosts } from '../data/usePosts.js';
+import { DashPage, Empty, LoadError, Panel } from '../layout/DashPage.jsx';
+import { count, showSigned } from '../lib/labels.js';
+import { safeHref } from '../lib/links.js';
+import { change, dayLabel, showNum, showPct } from '../lib/period.js';
+import { Hint } from '../ui/Hint.jsx';
+import { IconSearch } from '../ui/icons.jsx';
+import { PLATFORM_NAME, PlatformTabs } from '../ui/PlatformTabs.jsx';
+import { SortHead } from '../ui/SortHead.jsx';
 
-const fmt = (n) => n.toLocaleString('id-ID');
-const pct = (n) => n.toFixed(2).replace('.', ',') + '%';
+const seconds = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
+/** '6,4s' */
+export const showSeconds = (n) => (n == null ? '–' : `${seconds.format(n)}s`);
+/** '03 Oct 2026': in a column the days stand under each other */
+export const tableDay = (day) => dayLabel(day).padStart(11, '0');
 
-// [metric, Instagram, TikTok, Total, bold]
-const PLATFORM_ROWS = [
-  ['Followers', '3.226', '6', '3.232'],
-  ['Follower growth', '+269', '+5', '+274'],
-  ['Reach', '62.000', '–', '62.000'],
-  ['Content interactions', '3.900', '–', '3.900'],
-  ['Views', '87.900', '1.300', '89.200'],
-  ['Likes', '2.510', '57', '2.567'],
-  ['Comments', '30', '–', '30'],
-  ['Shares', '77', '5', '82'],
-  ['Saves', '114', '–', '114'],
-  ['Engagement', '2.731', '62', '2.793', true],
-  ['Engagement rate', '4,40%', '4,77%', '4,50%', true],
-  ['Profile visits', '363', '22', '385'],
-  ['Content published', '38', '6', '44'],
+export const FORMAT_NAME = { reel: 'Reels', carousel: 'Carousel', image: 'Image', story: 'Story', video: 'TikTok video', other: 'Other' };
+export const FORMAT_LONG = { ...FORMAT_NAME, reel: 'Short video (Reels)', image: 'Single image' };
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+// ------------------------------------------------------------------ Platform Performance
+/** [title, field, how it is written, bold] */
+export const PLATFORM_ROWS = [
+  ['Followers', 'followers', showNum],
+  ['Follower growth', 'new_followers', showSigned],
+  ['Reach', 'reach', showNum],
+  ['Content interactions', 'interactions', showNum],
+  ['Views', 'views', showNum],
+  ['Likes', 'likes', showNum],
+  ['Comments', 'comments', showNum],
+  ['Shares', 'shares', showNum],
+  ['Saves', 'saves', showNum],
+  ['Engagement', 'engagement', showNum, true],
+  ['Engagement rate', 'er', showPct, true],
+  ['Profile visits', 'profile_visits', showNum],
+  ['Content published', 'published', showNum],
 ];
+export const REACH_HINT = 'One person reached on three days counts three times.';
 
-const DONUTS = [
-  {
-    title: 'Views share by platform',
-    aria: 'Views share: Instagram 98,5%, TikTok 1,5%',
-    center: '89.200',
-    centerLabel: 'total views',
-    glow: 'rgba(158, 205, 90, 0.45)',
-    gradient: 'conic-gradient(var(--good) 0 98.5%, var(--brand) 98.5% 100%)',
-    legend: [
-      { label: 'Instagram', value: '98,5%', color: 'var(--good)' },
-      { label: 'TikTok', value: '1,5%', color: 'var(--brand)' },
-    ],
-  },
-  {
-    title: 'Engagement mix',
-    aria: 'Engagement mix: likes 2.567, comments 30, shares 82, saves 114',
-    center: '2.793',
-    centerLabel: 'engagements',
-    glow: 'rgba(132, 114, 182, 0.45)',
-    gradient: 'conic-gradient(var(--good) 0 91.9%, #f0a24a 91.9% 93%, #7fb2e5 93% 95.9%, var(--brand) 95.9% 100%)',
-    legend: [
-      { label: 'Likes', value: '2.567', color: 'var(--good)' },
-      { label: 'Comments', value: '30', color: '#f0a24a' },
-      { label: 'Shares', value: '82', color: '#7fb2e5' },
-      { label: 'Saves', value: '114', color: 'var(--brand)' },
-    ],
-  },
-];
+/** The change of one number of a platform; a total that wasn't read again since the period before didn't "stay the same" */
+export const platformChange = (now, prev, field) => (field === 'followers' && now?.followers_on === prev?.followers_on ? null : change(now?.[field] ?? null, prev?.[field]));
 
-const POSTS = [
-  { date: '03 Oct 2026', platform: 'Instagram', title: '5 Indonesian films to watch', format: 'Carousel', views: 2050, reach: 1650, likes: 101, comments: 3, shares: 12, saves: 35, watch: '–' },
-  { date: '08 Oct 2026', platform: 'Instagram', title: 'Quiz: guess the scene', format: 'Carousel', views: 2900, reach: 2100, likes: 120, comments: 9, shares: 8, saves: 20, watch: '–' },
-  { date: '12 Oct 2026', platform: 'Instagram', title: 'News: Rumah Singgah', format: 'Reels', views: 6200, reach: 4900, likes: 96, comments: 4, shares: 6, saves: 4, watch: '14s' },
-  { date: '14 Oct 2026', platform: 'Instagram', title: 'Film School 101: lighting', format: 'Carousel', views: 92, reach: 85, likes: 5, comments: 0, shares: 0, saves: 1, watch: '–' },
-  { date: '16 Oct 2026', platform: 'Instagram', title: 'Operasi Pesta Copet: cast reacts', format: 'Reels', views: 3800, reach: 2465, likes: 85, comments: 3, shares: 6, saves: 7, watch: '12s' },
-  { date: '18 Oct 2026', platform: 'Instagram', title: 'Iqbaal interview teaser', format: 'Reels', views: 1960, reach: 1600, likes: 36, comments: 1, shares: 2, saves: 2, watch: '8s' },
-  { date: '20 Oct 2026', platform: 'TikTok', title: 'POV: first day on set', format: 'TikTok video', views: 420, reach: 0, likes: 15, comments: 1, shares: 2, saves: 0, watch: '6s' },
-  { date: '22 Oct 2026', platform: 'Instagram', title: 'Coki’s favourite films', format: 'Reels', views: 2780, reach: 2400, likes: 58, comments: 2, shares: 3, saves: 3, watch: '9s' },
-  { date: '24 Oct 2026', platform: 'Instagram', title: 'Poll: best villain', format: 'Carousel', views: 1500, reach: 1180, likes: 98, comments: 6, shares: 4, saves: 12, watch: '–' },
-  { date: '29 Oct 2026', platform: 'Instagram', title: 'Behind the poster', format: 'Carousel', views: 980, reach: 720, likes: 64, comments: 2, shares: 5, saves: 17, watch: '–' },
-].map((p) => {
-  const eng = p.likes + p.comments + p.shares + p.saves;
-  return { ...p, eng, erNum: (eng / (p.reach || p.views)) * 100 };
-});
-
-const DB_COLS = [
-  ['Date', 'left'],
-  ['Platform', 'left'],
-  ['Content', 'left'],
-  ['Format', 'left'],
-  ['Views', 'right'],
-  ['Reach', 'right'],
-  ['Likes', 'right'],
-  ['Comments', 'right'],
-  ['Shares', 'right'],
-  ['Saves', 'right'],
-  ['Engagement', 'right'],
-  ['ER', 'right'],
-  ['Avg watch', 'right'],
-];
-
-const RANK_BY = [
-  ['reach', 'Reach'],
-  ['eng', 'Engagement'],
-  ['er', 'Engagement rate'],
-  ['views', 'Views'],
-];
-
-const FORMATS = [
-  { name: 'Short video (Reels)', posts: 22, reach: '935', views: '1.092', reachN: 935, viewsN: 1092, er: '3,47%', best: false },
-  { name: 'Carousel', posts: 16, reach: '640', views: '720', reachN: 640, viewsN: 720, er: '7,14%', best: true },
-  { name: 'TikTok video', posts: 6, reach: '–', views: '217', reachN: 0, viewsN: 217, er: '4,77%', best: false },
-].map((f) => ({ ...f, reachPct: Math.round((f.reachN / 1092) * 100) + '%', viewsPct: Math.round((f.viewsN / 1092) * 100) + '%' }));
-
-// [day, avg reach, avg engagements]: Thursday best for reach, Saturday for engagement, Monday worst
-const DAYS = [
-  ['Sun', 488, 17],
-  ['Mon', 131, 4],
-  ['Tue', 411, 18],
-  ['Wed', 188, 12],
-  ['Thu', 1017, 24],
-  ['Fri', 486, 34],
-  ['Sat', 744, 39],
-].map(([day, reach, eng]) => ({
-  day,
-  reach: fmt(reach),
-  eng,
-  h: Math.max(10, Math.round((reach / 1017) * 170)) + 'px',
-  kind: reach === 1017 ? 'best' : day === 'Sat' ? 'sat' : reach === 131 ? 'worst' : 'dim',
-}));
-
-function SearchIcon() {
+function Cell({ now, prev, field, show }) {
+  const value = now?.[field] ?? null;
+  const delta = platformChange(now, prev, field);
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <circle cx="11" cy="11" r="7" />
-      <path d="M20 20l-3.5-3.5" />
-    </svg>
+    <td className={value == null ? 'is-none' : undefined}>
+      <span className="cp-cell">
+        <span className="cp-cell-value">
+          {field === 'new_followers' && now?.growth != null && <span className="dash-dim">{showPct(now.growth)} </span>}
+          {show(value)}
+        </span>
+        <span className={`cp-cell-delta${delta ? ` is-${delta.tone}` : ''}`}>{delta?.text}</span>
+      </span>
+    </td>
   );
 }
 
-function Donut({ d }) {
+function PlatformTable({ now, prev }) {
+  return (
+    <div className="b360-card cp-table-card cp-plat-card">
+      <table className="cp-plat">
+        <thead>
+          <tr>
+            <th scope="col">Metric</th>
+            <th scope="col">Instagram</th>
+            <th scope="col">TikTok</th>
+            <th scope="col">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {PLATFORM_ROWS.map(([title, field, show, bold]) => (
+            <tr key={field} className={bold ? 'cp-is-bold' : undefined}>
+              <th scope="row">
+                {field === 'reach' && now.total.reach_is_daily_sum ? (
+                  <>
+                    Reach (sum per day) <Hint label="How this reach is counted">{REACH_HINT}</Hint>
+                  </>
+                ) : (
+                  title
+                )}
+              </th>
+              {['instagram', 'tiktok', 'total'].map((platform) => (
+                <Cell key={platform} now={now[platform]} prev={prev[platform]} field={field} show={show} />
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The parts of a ring: [{ label, value, color, text }]; null when there is nothing to divide */
+export function ringOf(parts) {
+  const total = parts.reduce((sum, p) => sum + (p.value ?? 0), 0);
+  if (!(total > 0)) return null;
+  let at = 0;
+  return { total, arcs: parts.map((p) => ({ ...p, from: at, to: (at += ((p.value ?? 0) / total) * 100) })) };
+}
+export const platformParts = (now) => [
+  { label: 'Instagram', value: now.instagram?.views ?? null, color: 'var(--good)' },
+  { label: 'TikTok', value: now.tiktok?.views ?? null, color: 'var(--brand)' },
+];
+export const mixParts = (total) => [
+  { label: 'Likes', value: total?.likes ?? null, color: 'var(--good)' },
+  { label: 'Comments', value: total?.comments ?? null, color: '#f0a24a' },
+  { label: 'Shares', value: total?.shares ?? null, color: '#7fb2e5' },
+  { label: 'Saves', value: total?.saves ?? null, color: 'var(--brand)' },
+];
+
+function Donut({ title, parts, center, share, glow }) {
+  const ring = ringOf(parts);
+  const text = (p) => (p.value == null ? '–' : share ? showPct((p.value / ring.total) * 100, 1) : showNum(p.value));
   return (
     <article className="b360-card cp-donut">
-      <h3>{d.title}</h3>
-      <div className="cp-donut-body">
-        <div className="cp-ring">
-          <div className="cp-ring-arc" role="img" aria-label={d.aria} style={{ background: d.gradient, filter: `drop-shadow(0 0 14px ${d.glow})` }} />
-          <div className="cp-ring-center">
-            <strong>{d.center}</strong>
-            <span>{d.centerLabel}</span>
+      <h3>{title}</h3>
+      {ring ? (
+        <div className="cp-donut-body">
+          <div className="cp-ring">
+            <div
+              className="cp-ring-arc"
+              role="img"
+              aria-label={`${title}: ${parts.map((p) => `${p.label} ${text(p)}`).join(', ')}`}
+              style={{ background: `conic-gradient(${ring.arcs.map((a) => `${a.color} ${a.from}% ${a.to}%`).join(', ')})`, filter: `drop-shadow(0 0 14px ${glow})` }}
+            />
+            <div className="cp-ring-center">
+              <strong>{showNum(ring.total)}</strong>
+              <span>{center}</span>
+            </div>
           </div>
+          <ul className="cp-legend">
+            {parts.map((p) => (
+              <li key={p.label}>
+                <span className="cp-legend-dot" aria-hidden="true" style={{ '--dot': p.color }} />
+                <span className="cp-legend-label">{p.label}</span>
+                <strong className="tnum">{text(p)}</strong>
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="cp-legend">
-          {d.legend.map((l) => (
-            <li key={l.label}>
-              <span className="cp-legend-dot" aria-hidden="true" style={{ '--dot': l.color }} />
-              <span className="cp-legend-label">{l.label}</span>
-              <strong className="tnum">{l.value}</strong>
-            </li>
-          ))}
-        </ul>
-      </div>
+      ) : (
+        <p className="dash-quiet">No data yet</p>
+      )}
     </article>
   );
 }
 
-function TopContent() {
-  const [by, setBy] = useState('reach');
-  const keyOf = (p) => (by === 'er' ? p.erNum : p[by]);
-  const top = POSTS.slice()
-    .sort((a, b) => keyOf(b) - keyOf(a))
-    .slice(0, 5);
-  const rankLabel = (RANK_BY.find((r) => r[0] === by) ?? RANK_BY[0])[1];
-
+function PlatformPanel({ data }) {
+  const { now, prev } = data;
+  // followers can be an older number, and what is published comes from the tracker: neither is a result of the period
+  const known = PLATFORM_ROWS.some(([, field]) => !['followers', 'published'].includes(field) && now.total[field] != null);
+  const loose = known ? now.total.published_no_link : 0;
   return (
-    <section className="b360-panel cp-panel" aria-labelledby="top">
-      <div className="b360-panel-head">
-        <div>
-          <h2 id="top">Top Performing Content</h2>
-          <p>The 5 best posts of the period, ranked by the metric you choose.</p>
+    <Panel
+      id="plat"
+      title="Platform Performance"
+      sub="Results for the period, split by platform."
+      className="cp-panel"
+      parts={['daily', 'posts']}
+      updated={data.updated}
+    >
+      {known ? (
+        <div className="cp-row">
+          <PlatformTable now={now} prev={prev} />
+          <div className="cp-donuts">
+            <Donut title="Views share by platform" parts={platformParts(now)} center="total views" share glow="rgba(158, 205, 90, 0.45)" />
+            <Donut title="Engagement mix" parts={mixParts(now.total)} center="engagements" glow="rgba(132, 114, 182, 0.45)" />
+          </div>
         </div>
-        <div className="cp-seg" role="group" aria-label="Rank by">
-          {RANK_BY.map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={id === by} onClick={() => setBy(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="cp-top">
-        {top.map((p, i) => (
-          <article key={p.title} className="b360-card cp-post">
-            <div className="cp-thumb" aria-hidden="true">
-              <span className="cp-thumb-rank">{String(i + 1).padStart(2, '0')}</span>
-              <span className="cp-thumb-format">{p.format}</span>
-            </div>
-            <div className="cp-post-text">
-              <h3>{p.title}</h3>
-              <p>
-                {p.platform} · {p.date}
-              </p>
-            </div>
-            <div className="cp-post-metric">
-              <span>{rankLabel}</span>
-              <strong>{by === 'er' ? pct(p.erNum) : fmt(p[by])}</strong>
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
+      ) : (
+        <Empty data={data} parts={['daily', 'posts']} />
+      )}
+      {loose > 0 && (
+        <p className="dash-quiet">
+          {count(loose, 'post')} {loose === 1 ? 'has' : 'have'} no Instagram or TikTok link in the tracker, so {loose === 1 ? 'it counts' : 'they count'} only in Total.
+        </p>
+      )}
+    </Panel>
   );
 }
 
-export function ContentPerformance() {
+// ------------------------------------------------------------------ Top Performing Content
+export const RANK_BY = [
+  ['reach', 'Reach'],
+  ['engagement', 'Engagement'],
+  ['er', 'Engagement rate'],
+  ['views', 'Views'],
+];
+
+function TopContent({ data, names }) {
+  const [by, setBy] = useState('reach');
+  const label = RANK_BY.find(([id]) => id === by)[1];
+  const posts = data.top[by] ?? [];
   return (
-    <div className="cp-page">
-      <PeriodBar />
-
-      <section className="b360-panel cp-panel" aria-labelledby="plat">
-        <div className="b360-panel-head">
-          <div>
-            <h2 id="plat">Platform Performance</h2>
-            <p>All organic results for the period, split by platform.</p>
-          </div>
+    <Panel
+      id="top"
+      title="Top Performing Content"
+      sub="The 5 best posts of the period, ranked by the metric you choose."
+      className="cp-panel"
+      parts={['posts']}
+      updated={data.updated}
+      tools={
+        <div className="cp-seg" role="group" aria-label="Rank by">
+          {RANK_BY.map(([id, name]) => (
+            <button key={id} type="button" aria-pressed={id === by} onClick={() => setBy(id)}>
+              {name}
+            </button>
+          ))}
         </div>
-        <div className="cp-row">
-          <div className="b360-card cp-table-card cp-plat-card">
-            <table className="cp-plat">
-              <thead>
-                <tr>
-                  <th scope="col">Metric</th>
-                  <th scope="col">Instagram</th>
-                  <th scope="col">TikTok</th>
-                  <th scope="col">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {PLATFORM_ROWS.map(([m, ig, tt, total, bold]) => (
-                  <tr key={m} className={bold ? 'cp-is-bold' : undefined}>
-                    <th scope="row">{m}</th>
-                    <td>{ig}</td>
-                    <td>{tt}</td>
-                    <td>{total}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="cp-donuts">
-            {DONUTS.map((d) => (
-              <Donut key={d.title} d={d} />
-            ))}
-          </div>
+      }
+    >
+      {!data.posts_total && <Empty data={data} parts={['posts']} />}
+      {data.posts_total > 0 && !posts.length && <p className="dash-quiet">None of these posts has {by === 'er' ? 'an engagement rate' : `a number for ${label.toLowerCase()}`}.</p>}
+      {posts.length > 0 && (
+        <div className="cp-top">
+          {posts.map((p, i) => {
+            const href = safeHref(p.link);
+            const Card = href ? 'a' : 'article';
+            return (
+              <Card key={`${p.link}${i}`} className="b360-card cp-post" {...(href ? { href, target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                <div className="cp-thumb" aria-hidden="true">
+                  <span className="cp-thumb-rank">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="cp-thumb-format">{FORMAT_NAME[p.format] ?? 'Post'}</span>
+                </div>
+                <div className="cp-post-text">
+                  <h3>{p.title}</h3>
+                  <p>{[names?.get(p.brand_id), PLATFORM_NAME[p.platform], dayLabel(p.date)].filter(Boolean).join(' · ')}</p>
+                </div>
+                <div className="cp-post-metric">
+                  <span>{label}</span>
+                  <strong>{by === 'er' ? showPct(p.er) : showNum(p[by])}</strong>
+                </div>
+                {href && <span className="sr-only">(opens in a new tab)</span>}
+              </Card>
+            );
+          })}
         </div>
-      </section>
+      )}
+    </Panel>
+  );
+}
 
-      <TopContent />
+// ------------------------------------------------------------------ Content Analysis
+/** The format with the highest engagement rate, among those with at least 3 posts */
+export function bestFormat(formats) {
+  const enough = formats.filter((f) => f.posts >= 3 && f.er != null);
+  return enough.sort((a, b) => b.er - a.er)[0]?.format ?? null;
+}
 
-      <section className="b360-panel cp-panel" aria-labelledby="ana">
-        <div className="b360-panel-head">
-          <div>
-            <h2 id="ana">Content Analysis</h2>
-            <p>Which formats and posting days work best. Averages per post.</p>
+/** The seven days, Sunday first, by reach (or by views when no post has a reach): what is best, and what is worst */
+export function postingDays(weekdays) {
+  const by = weekdays.some((d) => d.avg_reach != null) ? 'reach' : 'views';
+  const days = [...weekdays].sort((a, b) => (a.dow % 7) - (b.dow % 7)).map((d) => ({ ...d, name: DAYS[d.dow % 7], value: d[`avg_${by}`] }));
+  const known = days.filter((d) => d.value != null);
+  const top = (list, key) => list.reduce((best, d) => (d[key] != null && (!best || d[key] > best[key]) ? d : best), null);
+  const best = top(known, 'value');
+  const talk = top(days, 'avg_engagement');
+  // "worst" says something only when there are a few days to compare
+  const worst = known.length >= 3 ? known.reduce((low, d) => (d.value < low.value ? d : low)) : null;
+  return {
+    by,
+    best,
+    talk,
+    days: days.map((d) => ({
+      ...d,
+      share: d.value == null ? 0 : Math.max(0.05, d.value / (best.value || 1)),
+      kind: d === best ? 'best' : d === talk ? 'sat' : d === worst ? 'worst' : 'dim',
+    })),
+  };
+}
+
+function Formats({ formats }) {
+  const best = bestFormat(formats);
+  const max = Math.max(1, ...formats.flatMap((f) => [f.avg_reach ?? 0, f.avg_views ?? 0]));
+  return (
+    <article className="b360-card cp-formats">
+      <h3>Performance by format</h3>
+      {formats.map((f) => (
+        <div key={f.format ?? 'none'} className="cp-format">
+          <div className="cp-format-head">
+            <strong>
+              {FORMAT_LONG[f.format] ?? 'No format'} <span>· {count(f.posts, 'post')}</span>
+            </strong>
+            <span className={f.format === best ? 'cp-er cp-is-best' : 'cp-er'}>
+              {f.format === best && 'Best · '}ER {showPct(f.er)}
+            </span>
           </div>
-        </div>
-        <div className="cp-row">
-          <article className="b360-card cp-formats">
-            <h3>Performance by format</h3>
-            {FORMATS.map((f) => (
-              <div key={f.name} className="cp-format">
-                <div className="cp-format-head">
-                  <strong>
-                    {f.name} <span>· {f.posts} posts</span>
-                  </strong>
-                  <span className={f.best ? 'cp-er cp-is-best' : 'cp-er'}>ER {f.er}</span>
-                </div>
-                <div className="cp-meter">
-                  <span>Avg reach</span>
-                  <div className="cp-meter-track" aria-hidden="true">
-                    <div className="cp-is-reach" style={{ width: f.reachPct }} />
-                  </div>
-                  <strong>{f.reach}</strong>
-                </div>
-                <div className="cp-meter">
-                  <span>Avg views</span>
-                  <div className="cp-meter-track" aria-hidden="true">
-                    <div className="cp-is-views" style={{ width: f.viewsPct }} />
-                  </div>
-                  <strong>{f.views}</strong>
-                </div>
+          {[
+            ['Avg reach', f.avg_reach, 'cp-is-reach'],
+            ['Avg views', f.avg_views, 'cp-is-views'],
+          ].map(([name, value, look]) => (
+            <div key={name} className="cp-meter">
+              <span>{name}</span>
+              <div className="cp-meter-track" aria-hidden="true">
+                {value != null && <div className={look} style={{ width: `${(value / max) * 100}%` }} />}
               </div>
-            ))}
-          </article>
-          <article className="b360-card cp-days">
-            <div className="cp-days-head">
-              <h3>Avg reach by posting day</h3>
-              <span>Best: Thursday for reach · Saturday for engagement</span>
+              <strong className={value == null ? 'is-none' : undefined}>{showNum(value)}</strong>
             </div>
-            <div
-              className="cp-days-chart"
-              role="img"
-              aria-label="Average reach per post by day: Sunday 488, Monday 131, Tuesday 411, Wednesday 188, Thursday 1.017, Friday 486, Saturday 744"
-            >
-              {DAYS.map((d) => (
-                <div key={d.day} className={`cp-day cp-is-${d.kind}`}>
-                  <span className="cp-day-reach">{d.reach}</span>
-                  <div className="cp-day-bar" style={{ height: d.h }} />
-                  <span className="cp-day-name">{d.day}</span>
-                  <span className="cp-day-eng">{d.eng} eng</span>
-                </div>
-              ))}
-            </div>
-          </article>
+          ))}
         </div>
-      </section>
+      ))}
+    </article>
+  );
+}
 
-      <section className="b360-panel cp-panel" aria-labelledby="db">
-        <div className="b360-panel-head">
-          <div>
-            <h2 id="db">Content Database</h2>
-            <p>Every post of the period with its full results.</p>
-          </div>
+function PostingDays({ weekdays }) {
+  const { by, best, talk, days } = postingDays(weekdays);
+  return (
+    <article className="b360-card cp-days">
+      <div className="cp-days-head">
+        <h3>Avg {by} by posting day</h3>
+        {best && (
+          <span>
+            Best: {best.name} for {by}
+            {talk === best && ' and engagement'}
+            {talk && talk !== best && ` · ${talk.name} for engagement`}
+          </span>
+        )}
+      </div>
+      {best ? (
+        <div className="cp-days-chart" role="img" aria-label={`Average ${by} per post by day: ${days.map((d) => `${d.name} ${showNum(d.value)}`).join(', ')}`}>
+          {days.map((d) => (
+            <div key={d.dow} className={`cp-day cp-is-${d.kind}`}>
+              <span className={`cp-day-reach${d.value == null ? ' is-none' : ''}`}>{showNum(d.value)}</span>
+              {d.value != null && <div className="cp-day-bar" style={{ '--share': d.share }} />}
+              <span className="cp-day-name">{d.name.slice(0, 3)}</span>
+              <span className="cp-day-eng">{d.avg_engagement == null ? '–' : `${showNum(d.avg_engagement)} eng`}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="dash-quiet">No data yet</p>
+      )}
+    </article>
+  );
+}
+
+function Analysis({ data }) {
+  return (
+    <Panel
+      id="ana"
+      title="Content Analysis"
+      sub="Which formats and posting days work best. Averages per post."
+      className="cp-panel"
+      parts={['posts']}
+      updated={data.updated}
+    >
+      {data.posts_total ? (
+        <div className="cp-row">
+          <Formats formats={data.formats} />
+          <PostingDays weekdays={data.weekdays} />
+        </div>
+      ) : (
+        <Empty data={data} parts={['posts']} />
+      )}
+    </Panel>
+  );
+}
+
+// ------------------------------------------------------------------ Content Database
+const NUM = 'cp-is-num';
+/** The numbers of a post, each a column that sorts: [title, key, look, how it is written] */
+export const POST_COLUMNS = [
+  ['Views', 'views', NUM, showNum],
+  ['Reach', 'reach', NUM, showNum],
+  ['Likes', 'likes', `${NUM} cp-is-soft`, showNum],
+  ['Comments', 'comments', `${NUM} cp-is-soft`, showNum],
+  ['Shares', 'shares', `${NUM} cp-is-soft`, showNum],
+  ['Saves', 'saves', `${NUM} cp-is-soft`, showNum],
+  ['Engagement', 'engagement', `${NUM} cp-is-strong`, showNum],
+  ['ER', 'er', `${NUM} cp-is-strong cp-is-up`, showPct],
+];
+
+const FORMAT_OPTIONS = {
+  instagram: ['reel', 'carousel', 'image', 'story', 'other'],
+  tiktok: ['video', 'other'],
+};
+
+function Database({ data, posts, table, setTable, tab, names }) {
+  const [text, setText] = useState(table.query);
+  // the database is asked 300ms after the last letter
+  useEffect(() => {
+    if (text.trim() === table.query) return undefined;
+    const timer = setTimeout(() => setTable((t) => ({ ...t, query: text.trim() })), 300);
+    return () => clearTimeout(timer);
+  }, [text, table.query, setTable]);
+
+  const { rows, total, more } = posts;
+  const platform = tab ?? table.platform;
+  const formats = platform ? FORMAT_OPTIONS[platform] : Object.keys(FORMAT_NAME);
+  const filtered = Boolean(table.query || table.format || (!tab && table.platform));
+  const sort = { by: table.sort, desc: table.desc };
+  const onSort = ({ by, desc }) => setTable((t) => ({ ...t, sort: by, desc }));
+  const clear = () => {
+    setText('');
+    setTable((t) => ({ ...t, query: '', format: '', platform: '' }));
+  };
+
+  return (
+    <Panel
+      id="db"
+      title="Content Database"
+      sub="Every post of the period with its full results."
+      className="cp-panel"
+      parts={['posts']}
+      updated={data.updated}
+      tools={
+        <div className="dash-filters">
+          {!tab && (
+            <FilterSelect
+              name="Platform"
+              value={table.platform}
+              onChange={(value) => setTable((t) => ({ ...t, platform: value, format: value && !FORMAT_OPTIONS[value].includes(t.format) ? '' : t.format }))}
+              options={[{ value: '', label: 'All platforms' }, ...Object.entries(PLATFORM_NAME).map(([value, label]) => ({ value, label }))]}
+            />
+          )}
+          <FilterSelect
+            name="Format"
+            value={formats.includes(table.format) ? table.format : ''}
+            onChange={(value) => setTable((t) => ({ ...t, format: value }))}
+            options={[{ value: '', label: 'All formats' }, ...formats.map((value) => ({ value, label: FORMAT_NAME[value] }))]}
+          />
           <label className="cp-search">
-            <SearchIcon />
+            <IconSearch />
             <span className="sr-only">Search content</span>
-            <input type="search" placeholder="Search content" />
+            <input type="search" placeholder="Search content" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
         </div>
-        <div className="b360-card cp-table-card cp-db-card">
-          <table className="cp-db">
+      }
+    >
+      {posts.status === 'error' ? (
+        <LoadError message={posts.error} onRetry={posts.reload} />
+      ) : !data.posts_total ? (
+        <Empty data={data} parts={['posts']} />
+      ) : (
+        <div className={`b360-card cp-table-card cp-db-card${posts.stale ? ' is-stale' : ''}`} aria-busy={posts.stale}>
+          <table className={names ? 'cp-db has-account' : 'cp-db'}>
             <thead>
               <tr>
-                {DB_COLS.map(([label, align]) => (
-                  <th key={label} scope="col" className={align === 'right' ? 'cp-is-num' : undefined}>
-                    {label}
-                  </th>
+                <SortHead id="date" label="Date" sort={sort} onSort={onSort} />
+                <th scope="col">Platform</th>
+                {names && <th scope="col">Account</th>}
+                <th scope="col">Content</th>
+                <th scope="col">Format</th>
+                {POST_COLUMNS.map(([title, key]) => (
+                  <SortHead key={key} id={key} label={title} sort={sort} onSort={onSort} className={NUM} />
                 ))}
+                <th scope="col" className={NUM}>
+                  Avg watch
+                </th>
               </tr>
             </thead>
             <tbody>
-              {POSTS.map((p) => (
-                <tr key={p.title}>
-                  <td className="cp-is-muted">{p.date}</td>
-                  <td className="cp-db-platform">
-                    <span>
-                      <span className={p.platform === 'TikTok' ? 'cp-pdot cp-is-tiktok' : 'cp-pdot'} aria-hidden="true" />
-                      {p.platform}
-                    </span>
-                  </td>
-                  <td className="cp-db-title">{p.title}</td>
-                  <td className="cp-is-muted">{p.format}</td>
-                  <td className="cp-is-num">{fmt(p.views)}</td>
-                  <td className="cp-is-num">{p.reach ? fmt(p.reach) : '–'}</td>
-                  <td className="cp-is-num cp-is-soft">{fmt(p.likes)}</td>
-                  <td className="cp-is-num cp-is-soft">{fmt(p.comments)}</td>
-                  <td className="cp-is-num cp-is-soft">{fmt(p.shares)}</td>
-                  <td className="cp-is-num cp-is-soft">{fmt(p.saves)}</td>
-                  <td className="cp-is-num cp-is-strong">{fmt(p.eng)}</td>
-                  <td className="cp-is-num cp-is-strong cp-is-up">{pct(p.erNum)}</td>
-                  <td className="cp-is-num cp-is-muted">{p.watch}</td>
-                </tr>
-              ))}
+              {rows.map((p, i) => {
+                const href = safeHref(p.link);
+                return (
+                  <tr key={`${p.link}${i}`}>
+                    <td className="cp-is-muted">{tableDay(p.date)}</td>
+                    <td className="cp-db-platform">
+                      <span>
+                        <span className={p.platform === 'tiktok' ? 'cp-pdot cp-is-tiktok' : 'cp-pdot'} aria-hidden="true" />
+                        {PLATFORM_NAME[p.platform]}
+                      </span>
+                    </td>
+                    {names && <td>{names.get(p.brand_id)}</td>}
+                    <td className="cp-db-title">
+                      {href ? (
+                        <a className="cp-db-name" href={href} title={p.title} target="_blank" rel="noopener noreferrer">
+                          {p.title}
+                        </a>
+                      ) : (
+                        <span className="cp-db-name" title={p.title}>
+                          {p.title}
+                        </span>
+                      )}
+                    </td>
+                    <td className="cp-is-muted">{FORMAT_NAME[p.format] ?? '–'}</td>
+                    {POST_COLUMNS.map(([, key, look, show]) => (
+                      <td key={key} className={p[key] == null ? `${NUM} is-none` : look}>
+                        {show(p[key])}
+                      </td>
+                    ))}
+                    <td className={p.avg_watch_sec == null ? `${NUM} is-none` : `${NUM} cp-is-muted`}>{showSeconds(p.avg_watch_sec)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
+          {!rows.length && <p className="dash-quiet">No post matches this.</p>}
           <div className="cp-db-foot">
-            <span>Showing 10 of 44 posts</span>
-            <button type="button">Load more</button>
+            <span role="status">
+              Showing {showNum(rows.length)} of {count(total, 'post')}
+              {more.error && <span className="dash-warn"> · {more.error}</span>}
+            </span>
+            {filtered && (
+              <button type="button" onClick={clear}>
+                Clear filters
+              </button>
+            )}
+            {more.left > 0 && (
+              <button type="button" onClick={more.load} disabled={more.busy}>
+                {more.busy ? 'Loading…' : 'Load more'}
+              </button>
+            )}
           </div>
         </div>
-      </section>
+      )}
+    </Panel>
+  );
+}
 
-      <Footer>Beyond 360° Dashboard by Beyondcy · Synced from Meta and TikTok · Last sync 18 Nov 2026, 09:30 WIB</Footer>
-    </div>
+// ------------------------------------------------------------------ the page
+const START = { query: '', platform: '', format: '', sort: 'date', desc: true };
+
+export function ContentPerformance() {
+  const { account, accounts, period } = useAccounts();
+  const [tab, setTab] = useState(null);
+  const [table, setTable] = useState(START);
+  const where = { account, from: period.from, to: period.to };
+  const content = useDashData('content', { ...where, platform: tab });
+  const posts = usePosts({ ...where, platform: tab ?? (table.platform || null), format: table.format || null, query: table.query || null, sort: table.sort, desc: table.desc });
+
+  // the table and the panels above it always belong to the same account and period: the old ones stay until both are in
+  const here = JSON.stringify([account, period.from, period.to]);
+  const of = (asked) => asked && JSON.stringify([asked.account, asked.from, asked.to]);
+  const together = !content.stale && content.data && (posts.error || of(posts.asked) === here);
+  const pair = useMemo(() => (together ? { data: content.data, posts } : null), [together, content.data, posts]);
+  const view = useHeld(pair);
+  const request = { ...content, data: view?.data ?? null, status: content.status === 'ready' && !view ? 'loading' : content.status };
+
+  // with all accounts in one list, a post says whose it is
+  const byId = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts]);
+  const names = view && view.data.brand == null ? byId : null;
+
+  return (
+    <DashPage className="cp-page" request={request} stale={Boolean(view) && !pair}>
+      {(data) => (
+        <>
+          <PlatformPanel data={data} />
+          <div className="dash-tabs">
+            <PlatformTabs value={tab} onChange={setTab} />
+          </div>
+          <TopContent data={data} names={names} />
+          <Analysis data={data} />
+          <Database data={data} posts={view.posts} table={table} setTable={setTable} tab={tab} names={names} />
+        </>
+      )}
+    </DashPage>
   );
 }

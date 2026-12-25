@@ -1,64 +1,25 @@
-// 2 · Content Calendar (update v5, file 02): the one page with REAL data, straight from the team
-// tracker (all brands, read-only). The mock's layout, fonts and sizes (design-reference/
-// Calendar.dc.html) with the tracker's statuses, names, icons and colours.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+// 2 · Content Calendar (update v5, file 02): straight from the team tracker, read-only. The mock's layout, fonts
+// and sizes (design-reference/Calendar.dc.html) with the tracker's statuses, names, icons and colours.
+// Since update v10 (file 04 §1) it follows the account on screen; with all accounts, the Brand filter lists
+// the accounts this person may see, and no other names.
+import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { brandList } from '../config/brands.js';
+import { useAccounts } from '../accounts/AccountContext.js';
 import { BRAND_ORDER } from '../config/brandStyle.js';
 import { Footer } from '../layout/Shell.jsx';
 import { DownloadPdf } from '../layout/PeriodBar.jsx';
+import { stampLabel } from '../lib/labels.js';
 import { groupStats } from '../lib/progress.js';
-import { currentMonthWIB, isValidMonth, todayWIB } from '../lib/time.js';
+import { currentMonthWIB, isValidMonth, monthEnd, monthStart } from '../lib/time.js';
 import { TypeIcon } from '../ui/icons.jsx';
+import { usePhone } from '../ui/usePhone.js';
 import { FilterSelect, Legend, MonthNav, MonthPicker, monthTitle, STATUSES } from './Controls.jsx';
 import { Agenda, byDay, MonthGrid } from './MonthGrid.jsx';
 import { DetailsSheet, PostDetails } from './PostDetails.jsx';
 import { TargetStrip } from './TargetStrip.jsx';
 import { useCalendarData } from './useCalendarData.js';
 
-const PHONE = '(max-width: 640px)';
 const NO_FILTERS = { platform: '', format: '', status: '', brand: '' };
-
-/** Today in WIB ('YYYY-MM-DD'), updated each minute (a page left open past midnight). */
-function useToday() {
-  const [today, setToday] = useState(todayWIB);
-  useEffect(() => {
-    const timer = setInterval(() => setToday(todayWIB()), 60 * 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return today;
-}
-
-function usePhone() {
-  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia(PHONE).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(PHONE);
-    const on = () => setPhone(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return phone;
-}
-
-/** "22 Nov 2026, 23:41 WIB" */
-function syncLabel(ms) {
-  if (!ms) return '–';
-  try {
-    const parts = new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Jakarta',
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).formatToParts(ms);
-    const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
-    return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute} WIB`;
-  } catch {
-    return new Date(ms).toISOString();
-  }
-}
 
 const BRAND_RANK = Object.fromEntries(BRAND_ORDER.map((id, i) => [id, i]));
 
@@ -78,11 +39,11 @@ function defaultItem(items, today) {
 }
 
 export function CalendarPage() {
+  const { accounts, account, today } = useAccounts();
   const [params, setParams] = useSearchParams();
   const thisMonth = currentMonthWIB();
   const asked = params.get('month');
   const month = asked && isValidMonth(asked) ? asked : thisMonth;
-  const today = useToday();
   const phone = usePhone();
   const data = useCalendarData(month);
   const [filters, setFilters] = useState(NO_FILTERS);
@@ -106,15 +67,16 @@ export function CalendarPage() {
     [setParams, thisMonth],
   );
 
-  const items = useMemo(() => sortItems(data.items), [data.items]);
+  // only the account on screen, or all of this person's
+  const onScreen = useMemo(() => new Set(account ? [account] : accounts.map((a) => a.id)), [account, accounts]);
+  const items = useMemo(() => sortItems(data.items.filter((i) => onScreen.has(i.brand_id))), [data.items, onScreen]);
+  const targets = useMemo(() => data.targets.filter((t) => onScreen.has(t.brand_id)), [data.targets, onScreen]);
   const shownMonth = data.month ?? month;
 
-  // the strip counts everything in the month (the same as the tracker's Admin Dashboard);
+  // the strip counts everything of these accounts in the month (the same as the tracker's Admin Dashboard);
   // the filters only narrow the calendar
-  const stats = useMemo(
-    () => groupStats({ items, targetRows: data.targets, month: shownMonth, today }),
-    [items, data.targets, shownMonth, today],
-  );
+  const stats = useMemo(() => groupStats({ items, targetRows: targets, month: shownMonth, today }), [items, targets, shownMonth, today]);
+  const brand = account ? '' : filters.brand; // chosen with all accounts on screen
 
   const filtered = useMemo(
     () =>
@@ -123,9 +85,9 @@ export function CalendarPage() {
           (!filters.platform || filters.platform === 'instagram') &&
           (!filters.format || i.type === filters.format) &&
           (!filters.status || i.status === filters.status) &&
-          (!filters.brand || i.brand_id === filters.brand),
+          (!brand || i.brand_id === brand),
       ),
-    [items, filters],
+    [items, filters, brand],
   );
   const days = useMemo(() => byDay(filtered), [filtered]);
   const selected = filtered.find((i) => i.id === selectedId) ?? (phone ? null : defaultItem(filtered, today));
@@ -139,7 +101,6 @@ export function CalendarPage() {
   );
   const set = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }));
 
-  const brands = brandList(items);
   const emptyText = filtered.length ? null : items.length ? 'Nothing matches these filters.' : 'No content planned for this month yet.';
   const sheetItem = phone && sheetOpen ? filtered.find((i) => i.id === selectedId) : null;
 
@@ -151,7 +112,7 @@ export function CalendarPage() {
         </p>
         <div className="b360-period-tools">
           <MonthPicker month={month} onChange={setMonth} thisMonth={thisMonth} />
-          <DownloadPdf />
+          <DownloadPdf from={monthStart(month)} to={monthEnd(month)} />
         </div>
       </div>
 
@@ -209,12 +170,14 @@ export function CalendarPage() {
                     ...STATUSES.map((s) => ({ value: s.id, label: s.name, icon: <span className={`cal-swatch is-${s.id}`} aria-hidden="true" /> })),
                   ]}
                 />
-                <FilterSelect
-                  name="Brand"
-                  value={filters.brand}
-                  onChange={set('brand')}
-                  options={[{ value: '', label: 'All brands' }, ...brands.map((b) => ({ value: b.id, label: b.name }))]}
-                />
+                {!account && (
+                  <FilterSelect
+                    name="Brand"
+                    value={filters.brand}
+                    onChange={set('brand')}
+                    options={[{ value: '', label: 'All brands' }, ...accounts.map((a) => ({ value: a.id, label: a.name }))]}
+                  />
+                )}
               </div>
               <Legend />
             </div>
@@ -226,9 +189,12 @@ export function CalendarPage() {
             </div>
           </div>
         )}
+        <p className="dash-updated">
+          Live from the Beyondcy team tracker{data.syncedAt && <> · read {stampLabel(data.syncedAt)}</>}
+        </p>
       </section>
 
-      <Footer>Beyond 360° Dashboard by Beyondcy · Calendar data from the Beyondcy team tracker · Last sync {syncLabel(data.syncedAt)}</Footer>
+      <Footer />
 
       {sheetItem && <DetailsSheet item={sheetItem} people={data.people} onClose={() => setSheetOpen(false)} />}
     </>
