@@ -8,6 +8,7 @@ import { BRANDS } from './mockData.js';
 const HANDLES = {
   behomy: 'behomyid', behomy_group: 'behomygroup', homy8: 'homyeight', beefix: 'beefix.id', purnava: 'purnava.bybehomy', hoteru: 'hote_ru', corvel: 'corvel.bybehomy',
   kedai_makmoer_88: 'kedaimakmoer88', lahap: 'eatlahap', arki: 'asosiasikost', athero: 'atheroarena', everue: 'everue.co', beyondcy: 'beyondcy.co',
+  artisanerie: 'artisanerie_indonesia', gihon: 'gihonkaryapersada', sheriff_ranch: 'sheriffranch',
 };
 const PLATFORMS = ['instagram', 'tiktok'];
 

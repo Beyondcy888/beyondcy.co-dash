@@ -21,6 +21,10 @@ export const BRANDS = [
   ['everue', 'Everue'],
   // update v9: Beyondcy's own Instagram
   ['beyondcy', 'Beyondcy'],
+  // update v11: three new clients
+  ['artisanerie', 'Artisanerie'],
+  ['gihon', 'Gihon'],
+  ['sheriff_ranch', 'Sheriff Ranch'],
 ];
 
 export const PEOPLE = [
@@ -46,6 +50,9 @@ const PIC_OF = {
   athero: ['u-zaki'],
   everue: ['u-zaki'],
   beyondcy: ['u-arum'],
+  artisanerie: ['u-excel'],
+  gihon: ['u-dika'],
+  sheriff_ranch: ['u-zaki'],
 };
 
 const TITLES = [
@@ -123,6 +130,7 @@ const TARGETS = {
   behomy: [18, 12], behomy_group: [6, 6], homy8: [10, 6], beefix: [8, 6], purnava: [6, 4],
   hoteru: [6, 4], corvel: [6, 4], kedai_makmoer_88: [8, 4], lahap: [6, 4],
   arki: [4, 4], athero: [4, 2], everue: [3, 3], beyondcy: [4, 4],
+  artisanerie: [4, 4], gihon: [3, 3], sheriff_ranch: [4, 2],
 };
 
 export function createMockData() {
